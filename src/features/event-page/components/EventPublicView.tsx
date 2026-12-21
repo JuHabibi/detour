@@ -110,7 +110,7 @@ export function EventPublicView({
         ) : null}
       </div>
 
-      <EventSchedule event={item} />
+      {!isEnded ? <EventSchedule event={item} /> : null}
 
       <EventPracticalInfo
         priceLabel={priceLabel}

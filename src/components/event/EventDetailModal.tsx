@@ -174,7 +174,7 @@ export function EventDetailModal({
             ) : null}
           </div>
 
-          <EventSchedule event={event} />
+          <EventSchedule event={event} windowed />
           <EventPracticalInfo
             priceLabel={priceLabel}
             availabilityLabel={availabilityLabel}

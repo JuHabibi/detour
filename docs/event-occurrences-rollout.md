@@ -64,6 +64,23 @@ devient pas automatiquement une série de séances quotidiennes.
   restent inchangés. Un changement de début peut donc changer l’UID de la séance ;
   ce téléchargement reste un export ponctuel, pas un abonnement calendrier.
 
+### Choix de séance et export individuel
+
+La fiche, la modale, les favoris et les cartes d’un carnet permettent de choisir
+une séance pour l’agenda. La séance affichée est présélectionnée. Quand une seule
+séance explicite reste visible, le lien cible directement cette date. Une modale
+peut ne connaître que les séances de la période filtrée. Le lien « Ajouter toutes
+les séances à venir » couvre la série complète en base, y compris hors période.
+Les exports groupés par carnet ou sélection d’événements conservent ce périmètre.
+
+Le formulaire public envoie `GET /api/events/[eventId]/calendar?session=…`.
+La clé associe début, fin (millisecondes UTC) et indicateur journée entière.
+Le serveur retrouve la séance exacte dans le calendrier de l’événement actif
+et utilise uniquement les données en base. Une valeur mal formée ou répétée
+renvoie 400. Une séance terminée, retirée, ambiguë ou modifiée renvoie 404.
+Ces cas ne déclenchent jamais l’export du cycle. Sans paramètre, l’export
+historique reste disponible. Aucun choix n’est enregistré dans les favoris.
+
 ### Cache et coût
 
 Les caches existants sont conservés et leurs clés versionnées pour écarter les

@@ -1,4 +1,4 @@
-import type { DetourEvent } from "@/domain/events/event";
+import type { DetourEvent, EventOccurrence } from "@/domain/events/event";
 
 const PRODID = "-//Detour//Calendar//FR";
 const PRODUCT_TZ = "Europe/Paris";
@@ -15,9 +15,15 @@ export function hasCalendarDates(event: Pick<DetourEvent, "occurrences">, now = 
   return event.occurrences === undefined || event.occurrences.some((o) => Date.parse(o.endAt) > now.getTime());
 }
 
-/** Chemin public de téléchargement ICS (eventId encodé). */
-export function eventCalendarPath(eventId: string): string {
-  return `/api/events/${encodeURIComponent(eventId)}/calendar`;
+/** Identifie une séance sans dépendre de sa position ni du fuseau de sérialisation. */
+export function calendarSessionKey(session: EventOccurrence): string {
+  return `${Date.parse(session.startAt)}.${Date.parse(session.endAt)}.${session.allDay ? 1 : 0}`;
+}
+
+/** Sans séance, le lien historique conserve l'export complet. */
+export function eventCalendarPath(eventId: string, session?: EventOccurrence): string {
+  const path = `/api/events/${encodeURIComponent(eventId)}/calendar`;
+  return session ? `${path}?session=${calendarSessionKey(session)}` : path;
 }
 
 /**

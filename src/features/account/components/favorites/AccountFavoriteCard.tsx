@@ -4,7 +4,8 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import { resolveCategoryBadgeLabel } from "@/application/map-detour-event-to-ui";
 import type { EventItem } from "@/data/types";
-import { eventCalendarPath, hasCalendarDates } from "@/domain/calendar/build-event-calendar";
+import { remainingSessions, SessionPicker } from "@/components/event/EventSchedule";
+import { eventCalendarPath } from "@/domain/calendar/build-event-calendar";
 import { resolveCategoryBadgeTone } from "@/components/event/category-badge-style";
 import type { CarnetBadge } from "@/features/account/groups/membership-index";
 import { carnetCoverTone } from "@/components/carnets/carnet-cover-tone";
@@ -44,6 +45,7 @@ export function AccountFavoriteCard({
   showAgendaLink = true,
   onCarnetClick,
 }: AccountFavoriteCardProps) {
+  const sessions = remainingSessions(event);
   const whenLabel = event.time
     ? `${event.dateLabel} · ${event.time}`
     : event.dateLabel;
@@ -170,11 +172,15 @@ export function AccountFavoriteCard({
           </ul>
         ) : null}
 
+        {!selectionMode && showAgendaLink && sessions && sessions.length > 1 ? (
+          <SessionPicker event={event} sessions={sessions} compact />
+        ) : null}
+
         {!selectionMode ? (
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-            {showAgendaLink && hasCalendarDates(event) ? (
+            {showAgendaLink && (!sessions || sessions.length === 1) ? (
               <a
-                href={eventCalendarPath(event.id)}
+                href={eventCalendarPath(event.id, sessions?.[0])}
                 className="text-[12px] font-medium uppercase tracking-[0.1em] text-ink underline decoration-mint/70 decoration-2 underline-offset-4 transition-colors hover:decoration-coral"
               >
                 Ajouter à mon agenda
