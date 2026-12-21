@@ -1,10 +1,11 @@
 import type { AiHighlightAssessment } from "@/domain/editorial/highlight-assessment";
 import type {
   AiAssessmentCacheContext,
+  AiAssessmentGenerationConfig,
   HighlightAssessmentProvider,
 } from "@/application/ports/highlight-assessment";
 import type { DetourEvent } from "@/domain/events/event";
-import { toAiHighlightEventInput } from "@/application/ai/highlight-assessment-input";
+import { toAiHighlightEventInput, type AiHighlightEventInput } from "@/application/ai/highlight-assessment-input";
 import {
   AI_HTTP_TIMEOUT_MS,
   isAbortOrTimeoutError,
@@ -34,7 +35,7 @@ export type OpenAiHighlightAssessmentConfig = {
  */
 export const AI_ASSESSMENT_PROMPT_VERSION = "detour-ai-assess-v3.1";
 
-export const AI_ASSESSMENT_DEFAULT_MODEL = "gpt-4o-mini";
+export const AI_ASSESSMENT_DEFAULT_MODEL = "gpt-6-luna";
 export const AI_ASSESSMENT_DEFAULT_TEMPERATURE = 0.2;
 
 export const OPENAI_HIGHLIGHT_SYSTEM_PROMPT = `Tu es un évaluateur éditorial pour Détour, une app de découverte culturelle locale autour d’Orléans.
@@ -140,6 +141,34 @@ Réponds UNIQUEMENT avec un JSON de la forme :
 {"assessments":[{"eventId":"...","appeal":0,"missRisk":0,"planningNeed":0,"localRarity":0,"likelyDemand":0,"confidence":0,"reasons":["..."]}]}
 Aucun texte hors JSON.`;
 
+// Luna utilise un effort moyen par défaut. Le mode sans raisonnement
+// permet de conserver la température de la grille éditoriale V3.1.
+export function assessmentGeneration(
+  model: string,
+  temperature = AI_ASSESSMENT_DEFAULT_TEMPERATURE,
+): AiAssessmentGenerationConfig {
+  return /^gpt-6-luna(?:-\d{4}-\d{2}-\d{2})?$/.test(model)
+    ? { temperature, reasoningEffort: "none" }
+    : { temperature };
+}
+
+export function buildAssessmentRequest(
+  model: string,
+  events: AiHighlightEventInput[],
+  generation = assessmentGeneration(model),
+) {
+  return {
+    model,
+    temperature: generation.temperature,
+    ...(generation.reasoningEffort && { reasoning_effort: generation.reasoningEffort }),
+    response_format: { type: "json_object" },
+    messages: [
+      { role: "system", content: OPENAI_HIGHLIGHT_SYSTEM_PROMPT },
+      { role: "user", content: JSON.stringify({ events }) },
+    ],
+  };
+}
+
 /**
  * Provider HTTP compatible OpenAI Chat Completions.
  * Batches séquentiels — pas de parallélisme agressif.
@@ -168,7 +197,7 @@ export class OpenAiHighlightAssessmentProvider
     this.cacheContext = {
       model: this.model,
       promptVersion: AI_ASSESSMENT_PROMPT_VERSION,
-      generation: { temperature: this.temperature },
+      generation: assessmentGeneration(this.model, this.temperature),
     };
     this.batchSize = config.batchSize ?? AI_HIGHLIGHT_BATCH_SIZE;
     this.fetchImpl = config.fetchImpl ?? fetch;
@@ -203,18 +232,9 @@ export class OpenAiHighlightAssessmentProvider
           Authorization: `Bearer ${this.apiKey}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          model: this.model,
-          temperature: this.temperature,
-          response_format: { type: "json_object" },
-          messages: [
-            { role: "system", content: OPENAI_HIGHLIGHT_SYSTEM_PROMPT },
-            {
-              role: "user",
-              content: JSON.stringify({ events: inputs }),
-            },
-          ],
-        }),
+        body: JSON.stringify(
+          buildAssessmentRequest(this.model, inputs, this.cacheContext.generation),
+        ),
       }),
     );
 

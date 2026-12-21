@@ -4,6 +4,7 @@ import type { DetourEvent } from "@/domain/events/event";
 /** Config de génération incluse dans l’identité de cache provider. */
 export type AiAssessmentGenerationConfig = {
   temperature: number;
+  reasoningEffort?: "none";
 };
 
 /** Identité de cache partagée provider ↔ couche cache (model / prompt / génération). */

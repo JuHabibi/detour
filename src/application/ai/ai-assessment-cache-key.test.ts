@@ -93,6 +93,16 @@ describe("buildAiAssessmentEventCacheKey", () => {
     expect(other).not.toBe(base);
   });
 
+  it("isole le mode sans raisonnement à modèle et température identiques", () => {
+    const base = { event: event(), ...baseParams };
+    expect(buildAiAssessmentEventCacheKey(base)).not.toBe(
+      buildAiAssessmentEventCacheKey({
+        ...base,
+        generation: { ...base.generation, reasoningEffort: "none" },
+      }),
+    );
+  });
+
   it("changement temperature (génération) → autre clé", () => {
     const base = buildAiAssessmentEventCacheKey({
       event: event(),

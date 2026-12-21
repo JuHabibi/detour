@@ -1,5 +1,5 @@
 /**
- * Benchmark contrôlé de 3 modèles IA sur un corpus figé.
+ * Benchmark sur corpus figé. Ajouter --migration pour comparer Mini et Luna.
  *
  * Prérequis :
  *   npx tsx --env-file=.env.local scripts/freeze-ai-highlight-corpus.mts
@@ -32,18 +32,22 @@ import type { EventHighlight } from "../src/domain/editorial/select-detour-highl
 import { parseAiHighlightAssessments } from "../src/infrastructure/ai/highlight-assessment-parser";
 import {
   AI_HIGHLIGHT_BATCH_SIZE,
-  OPENAI_HIGHLIGHT_SYSTEM_PROMPT,
+  assessmentGeneration,
+  buildAssessmentRequest,
 } from "../src/infrastructure/ai/openai-highlight-assessment.provider";
+import { AI_HTTP_TIMEOUT_MS } from "../src/infrastructure/http/http-timeout";
+import { evaluateEditorialSnapshot } from "../src/application/debug/editorial-eval/evaluate-snapshot";
+import type { GoldenSetFile } from "../src/application/debug/editorial-eval/types";
 import type { AiHighlightCorpus } from "./freeze-ai-highlight-corpus.mts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CORPUS_PATH = join(__dirname, "fixtures", "ai-highlight-corpus.json");
 const PRICING_PATH = join(__dirname, "compare-ai-highlight-models.pricing.json");
 const OUT_DIR = join(__dirname, "out");
-const TEMPERATURE_MINI = 0.2;
+const migration = process.argv.includes("--migration");
 
 type BenchModel = {
-  label: "gpt-4o-mini" | "terra" | "sol";
+  label: "gpt-4o-mini" | "luna" | "terra" | "sol";
   modelId: string;
 };
 
@@ -54,45 +58,32 @@ type ModelPricingUsdPer1M = {
   note?: string;
 };
 
-/** Paramètres API effectivement envoyés (hors messages / model). */
-type ModelRequestParams = {
-  temperature: number | "default";
-};
-
-/**
- * GPT-5.6 Terra/Sol rejettent temperature=0.2 (HTTP 400) — omettre le champ.
- * gpt-4o-mini conserve 0.2.
- */
-function resolveRequestParams(model: BenchModel): ModelRequestParams {
+function resolveRequestParams(model: BenchModel) {
   if (model.label === "terra" || model.label === "sol") {
     return { temperature: "default" };
   }
-  return { temperature: TEMPERATURE_MINI };
+  return assessmentGeneration(model.modelId);
 }
 
 function buildChatCompletionBody(
   model: BenchModel,
-  eventsSlice: unknown[],
-): Record<string, unknown> {
-  const params = resolveRequestParams(model);
-  const body: Record<string, unknown> = {
-    model: model.modelId,
-    response_format: { type: "json_object" },
-    messages: [
-      { role: "system", content: OPENAI_HIGHLIGHT_SYSTEM_PROMPT },
-      {
-        role: "user",
-        content: JSON.stringify({ events: eventsSlice }),
-      },
-    ],
-  };
-  if (params.temperature !== "default") {
-    body.temperature = params.temperature;
+  events: AiHighlightCorpus["providerInputs"],
+) {
+  const body = buildAssessmentRequest(model.modelId, events);
+  if (model.label === "terra" || model.label === "sol") {
+    // Ces deux modèles du benchmark historique refusent la température.
+    return { ...body, temperature: undefined };
   }
   return body;
 }
 
 function loadPricing(): Record<string, ModelPricingUsdPer1M> {
+  // Tarifs standard USD / million, fiches OpenAI consultées le 21/12/2026.
+  const defaults = {
+    "gpt-4o-mini": { input: 0.15, cachedInput: 0.075, output: 0.60 },
+    "gpt-6-luna": { input: 0.10, cachedInput: 0.01, output: 0.50 },
+  };
+  if (!existsSync(PRICING_PATH)) return defaults;
   const raw = JSON.parse(readFileSync(PRICING_PATH, "utf8")) as Record<
     string,
     unknown
@@ -110,7 +101,7 @@ function loadPricing(): Record<string, ModelPricingUsdPer1M> {
       note: typeof row.note === "string" ? row.note : undefined,
     };
   }
-  return out;
+  return { ...defaults, ...out };
 }
 
 function estimateCostUsd(
@@ -186,6 +177,12 @@ type EditorialDiagnostic = {
 };
 
 function resolveModels(): BenchModel[] {
+  if (migration) {
+    return [
+      { label: "gpt-4o-mini", modelId: "gpt-4o-mini" },
+      { label: "luna", modelId: "gpt-6-luna" },
+    ];
+  }
   return [
     {
       label: "gpt-4o-mini",
@@ -273,6 +270,7 @@ async function assessModel(params: {
       try {
         const response = await fetch(`${baseUrl}/chat/completions`, {
           method: "POST",
+          signal: AbortSignal.timeout(AI_HTTP_TIMEOUT_MS),
           headers: {
             Authorization: `Bearer ${apiKey}`,
             "Content-Type": "application/json",
@@ -280,9 +278,9 @@ async function assessModel(params: {
           body: JSON.stringify(buildChatCompletionBody(model, slice)),
         });
 
+        const responseBody = await response.text();
         const latencyMs =
           Math.round((performance.now() - batchStart) * 10) / 10;
-        const responseBody = await response.text().catch(() => "");
 
         if (!response.ok) {
           const httpError = {
@@ -375,6 +373,11 @@ async function assessModel(params: {
       }
     }
 
+    if (migration && assessments.length !== corpus.providerInputs.length) {
+      throw new Error(
+        `Évaluations incomplètes (${assessments.length}/${corpus.providerInputs.length})`,
+      );
+    }
     const cost = estimateCostUsd(pricingTable, {
       modelId: model.modelId,
       promptTokens: usage.promptTokens,
@@ -581,14 +584,37 @@ function top10Summary(
   label: string,
   candidates: EventHighlight[],
   assessments: AiHighlightAssessment[],
+  golden?: GoldenSetFile,
 ) {
   const selected = selectAiDetourHighlights(candidates, assessments, {
     limit: AI_DETOUR_DEFAULT_LIMIT,
   });
+  const scores = new Map(assessments.map((item) => [item.eventId, item]));
+  const editorial = golden && evaluateEditorialSnapshot({
+    versionLabel: label,
+    golden,
+    snapshot: {
+      rows: candidates.map(({ event }) => ({
+        ...scores.get(event.id),
+        eventId: event.id,
+        title: event.title,
+        startAt: event.startAt,
+      })),
+      highlights: selected.map(({ event, slot }) => ({
+        eventId: event.id,
+        title: event.title,
+        startAt: event.startAt,
+        slot,
+      })),
+    },
+  });
   return {
     label,
+    editorial,
     ids: selected.map((item) => item.event.id),
     titles: selected.map((item) => item.event.title),
+    categories: selected.map((item) => item.event.category),
+    venues: selected.map((item) => item.event.venue),
     slots: selected.map((item) => item.slot ?? null),
     badges: selected.map((item) =>
       resolveEditorialBadge({
@@ -634,6 +660,9 @@ async function main() {
   const pricingTable = loadPricing();
   const models = resolveModels();
   const candidates = toCandidates(corpus.events);
+  const golden: GoldenSetFile | undefined = migration
+    ? JSON.parse(readFileSync(join(__dirname, "editorial-golden-set-v2.json"), "utf8"))
+    : undefined;
 
   console.error(
     `Corpus ${corpus.meta.shortlistSize} events (frozen ${corpus.meta.frozenAt})`,
@@ -700,7 +729,7 @@ async function main() {
 
   const top10 = runs
     .filter((run) => run.ok && run.assessments.length > 0)
-    .map((run) => top10Summary(run.label, candidates, run.assessments));
+    .map((run) => top10Summary(run.label, candidates, run.assessments, golden));
 
   const miniTop = top10.find((t) => t.label === "gpt-4o-mini");
   const top10Comparison = {
@@ -821,8 +850,9 @@ async function main() {
       requestParamsByModel: Object.fromEntries(
         models.map((m) => [m.modelId, resolveRequestParams(m)]),
       ),
-      temperatureCompatibilityNote:
-        "Temperature diffère uniquement pour compatibilité API : GPT-5.6 Terra/Sol n'acceptent pas 0.2.",
+
+      goldenVersion: golden?.version,
+      goldenStatus: golden?.status,
       systemPromptShared: true,
       models: models.map((m) => ({
         label: m.label,
@@ -830,7 +860,7 @@ async function main() {
         requestParams: resolveRequestParams(m),
       })),
       pricingTable,
-      note: "Benchmark offline corpus — runtime/prod non modifié.",
+      note: "Corpus figé, appels API hors cache Détour.",
     },
     runs: runs.map((run) => ({
       label: run.label,
@@ -885,6 +915,11 @@ async function main() {
   writeFileSync(outPath, JSON.stringify(report, null, 2));
   writeFileSync(latestPath, JSON.stringify(report, null, 2));
 
+  if (migration && runs.some((run) => !run.ok)) {
+    console.error("Comparaison incomplète. Vérifier les lots avant la bascule.");
+    process.exitCode = 1;
+  }
+
   console.log(
     JSON.stringify(
       {
@@ -900,6 +935,12 @@ async function main() {
           usage: r.usage,
           estimatedCostUsd: r.estimatedCostUsd,
           assessmentsCount: r.assessmentsCount,
+        })),
+        editorial: top10.map(({ label, editorial }) => ({
+          label,
+          mustRecallAt10: editorial?.mustRecallAt10,
+          ndcgAt10: editorial?.ndcgAt10,
+          precisionAt10: editorial?.precisionAt10,
         })),
         top10Ids: Object.fromEntries(top10.map((t) => [t.label, t.ids])),
         comparison: report.comparison,

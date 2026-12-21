@@ -36,6 +36,41 @@ function event(id: string, title = "Titre"): DetourEvent {
   };
 }
 
+describe("Migration du Radar vers Luna", () => {
+  it.each([
+    [undefined, "gpt-6-luna", true],
+    ["gpt-4o-mini", "gpt-4o-mini", false],
+    ["custom-model", "custom-model", false],
+  ] as const)("aligne requête et cache pour %s", async (model, expected, luna) => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      Response.json({ choices: [{ message: { content: '{"assessments":[]}' } }] }),
+    );
+    const provider = new OpenAiHighlightAssessmentProvider({
+      apiKey: "test",
+      model,
+      fetchImpl,
+    });
+    await provider.assess([event("a")]);
+    const [url, init] = fetchImpl.mock.calls[0];
+    const request = JSON.parse(init.body);
+    expect(url).toBe("https://api.openai.com/v1/chat/completions");
+    expect(request.model).toBe(expected);
+    expect(request.response_format).toEqual({ type: "json_object" });
+    expect(request.temperature).toBe(0.2);
+    expect(provider.cacheContext.model).toBe(expected);
+    if (luna) {
+      expect(request.reasoning_effort).toBe("none");
+      expect(provider.cacheContext.generation).toEqual({
+        temperature: 0.2,
+        reasoningEffort: "none",
+      });
+    } else {
+      expect(request).not.toHaveProperty("reasoning_effort");
+      expect(provider.cacheContext.generation).toEqual({ temperature: 0.2 });
+    }
+  });
+});
+
 describe("AI assessment prompt V3.1", () => {
   it("versionne detour-ai-assess-v3.1", () => {
     expect(AI_ASSESSMENT_PROMPT_VERSION).toBe("detour-ai-assess-v3.1");
