@@ -8,7 +8,8 @@ vi.mock("next/image", () => ({
     alt?: string;
     src?: string | { src: string };
   }) {
-    const src = typeof props.src === "string" ? props.src : props.src?.src ?? "";
+    const src =
+      typeof props.src === "string" ? props.src : (props.src?.src ?? "");
     return createElement("img", { alt: props.alt ?? "", src });
   },
 }));
@@ -27,6 +28,7 @@ vi.mock("next/link", () => ({
   },
 }));
 
+import { HeroFilters } from "../HeroFilters";
 import { DetourSection } from "@/features/home/components/radar/DetourSection";
 import { DETOUR_SECTION_EDITORIAL_LINE } from "@/features/home/editorial-badge-copy";
 
@@ -49,6 +51,48 @@ function eventAt(index: number): EventItem {
 describe("DetourSection — pas de plafond UI sur la sélection Radar", () => {
   const favorites = new Set<string>();
   const onToggleFavorite = () => undefined;
+
+  it("oriente vers le Radar ou Explorer et garde l’accès au week-end", () => {
+    for (const hasSelection of [true, false]) {
+      const html = renderToStaticMarkup(
+        createElement(HeroFilters, { hasSelection }),
+      );
+      expect(html.includes('href="#detour"')).toBe(hasSelection);
+      expect(html.includes('href="/explorer"')).toBe(!hasSelection);
+      expect(html).toContain('href="/orleans/ce-week-end"');
+    }
+  });
+
+  it("présente un choix sans affiche et sans carrousel vide", () => {
+    const lead = { ...eventAt(0), image: "", id: "openagenda:36101666" };
+    const html = renderToStaticMarkup(
+      <DetourSection
+        events={[lead]}
+        favorites={new Set([lead.id])}
+        onToggleFavorite={onToggleFavorite}
+      />,
+    );
+    expect(html).toContain("Le choix Détour");
+    expect(html).toContain("le papier prend vie en musique");
+    expect(html).toContain("Lieu · Orléans");
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("Sur le radar — sélection éditoriale");
+    expect(html).toContain('aria-pressed="true"');
+  });
+
+  it("ne duplique pas le choix dans le carrousel et conserve le deuxième rang", () => {
+    const html = renderToStaticMarkup(
+      <DetourSection
+        events={[eventAt(0), eventAt(1)]}
+        favorites={favorites}
+        onToggleFavorite={onToggleFavorite}
+      />,
+    );
+    expect(html.match(/<article/g)).toHaveLength(2);
+    expect(html.match(/href="\/evenements\/evt-1"/g)).toHaveLength(1);
+    expect(html).toContain(">02<");
+    expect(html).not.toContain("Pourquoi le repérer");
+  });
 
   it("0 événement → section absente", () => {
     const html = renderToStaticMarkup(
@@ -87,9 +131,7 @@ describe("DetourSection — pas de plafond UI sur la sélection Radar", () => {
     );
     expect(html).toContain('href="/explorer"');
     expect(html).toContain("Explorer toutes les sorties");
-    expect(html).toContain(
-      "Vous n’avez pas trouvé votre bonheur dans notre sélection",
-    );
+    expect(html).toContain("Envie d’explorer davantage");
     expect(html).toContain("border-ink/25");
     expect(html).toContain("bg-foam");
     expect(html).not.toContain("Cherchez librement parmi les sorties.");

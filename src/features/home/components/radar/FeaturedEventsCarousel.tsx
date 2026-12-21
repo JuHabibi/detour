@@ -15,6 +15,7 @@ type FeaturedEventsCarouselProps = {
   onOpenDetail?: OpenEventDetailHandler;
   /** Libellé accessibilité du carrousel — défaut Radar. */
   ariaLabel?: string;
+  startRank?: number;
 };
 
 /** Largeur unique pour toutes les affiches Radar (légèrement plus compactes). */
@@ -29,6 +30,7 @@ export function FeaturedEventsCarousel({
   carnetCounts,
   onOrganizeCarnets,
   onOpenDetail,
+  startRank = 1,
   ariaLabel = "Sur le radar — sélection éditoriale",
 }: FeaturedEventsCarouselProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -115,7 +117,7 @@ export function FeaturedEventsCarousel({
               onToggleFavorite={onToggleFavorite}
               carnetCount={carnetCounts?.get(event.id) ?? 0}
               onOrganizeCarnets={onOrganizeCarnets}
-              rank={index + 1}
+              rank={index + startRank}
               onOpenDetail={onOpenDetail}
             />
           </div>

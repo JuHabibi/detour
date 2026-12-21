@@ -1,3 +1,4 @@
+import { RadarLead } from "./RadarLead";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { FeaturedEventsCarousel } from "@/features/home/components/radar/FeaturedEventsCarousel";
@@ -23,7 +24,8 @@ export function DetourSection({
   onOrganizeCarnets,
   onOpenDetail,
 }: DetourSectionProps) {
-  if (events.length === 0) return null;
+  const [lead, ...remaining] = events;
+  if (!lead) return null;
 
   return (
     <section
@@ -37,27 +39,41 @@ export function DetourSection({
         fetchPriority="high"
       />
       <div className="relative z-[1] mx-auto max-w-[var(--detour-shell-max)] px-5 pb-7 pt-6 md:px-10 md:pb-[5.5rem] md:pt-8 lg:px-16 lg:pt-9 2xl:px-20 2xl:pb-24 2xl:pt-10 min-[1920px]:px-24">
-        <div className="mb-11 max-w-[min(100%,36rem)] md:mb-[3.25rem]">
-          <h2 className="max-w-[14ch] font-display text-[1.85rem] leading-[1.02] tracking-tight text-ink md:text-[2.75rem] lg:text-[3.125rem] 2xl:text-[3.35rem]">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 md:mb-6">
+          <h2 className="font-display text-[1.85rem] leading-[1.02] tracking-tight text-ink md:text-[2.75rem] lg:text-[3.125rem] 2xl:text-[3.35rem]">
             À repérer maintenant
           </h2>
-          <p className="mt-2.5 max-w-md text-sm leading-6 text-ink/70 md:mt-3.5 md:text-[0.95rem]">
+          <p className="max-w-md text-sm leading-5 text-ink/80 max-sm:sr-only">
             {DETOUR_SECTION_EDITORIAL_LINE}
           </p>
         </div>
 
-        <FeaturedEventsCarousel
-          events={events}
-          favorites={favorites}
+        <RadarLead
+          event={lead}
+          isFavorite={favorites.has(lead.id)}
           onToggleFavorite={onToggleFavorite}
-          carnetCounts={carnetCounts}
+          carnetCount={carnetCounts?.get(lead.id)}
           onOrganizeCarnets={onOrganizeCarnets}
           onOpenDetail={onOpenDetail}
         />
 
+        {remaining.length > 0 && (
+          <div className="mt-6 md:mt-8">
+            <FeaturedEventsCarousel
+              events={remaining}
+              startRank={2}
+              favorites={favorites}
+              onToggleFavorite={onToggleFavorite}
+              carnetCounts={carnetCounts}
+              onOrganizeCarnets={onOrganizeCarnets}
+              onOpenDetail={onOpenDetail}
+            />
+          </div>
+        )}
+
         <div className="mt-8 max-w-lg md:mt-9">
           <p className="text-sm leading-6 text-ink/70 md:text-[0.95rem]">
-            Vous n’avez pas trouvé votre bonheur dans notre sélection&nbsp;?
+            Envie d’explorer davantage&nbsp;?
           </p>
           <Link
             href="/explorer"
