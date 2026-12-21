@@ -37,17 +37,19 @@ export function HeroFilters({ hasSelection }: { hasSelection: boolean }) {
       </div>
       <div
         aria-hidden
-        className="relative h-36 overflow-hidden max-[360px]:h-24 sm:h-44 md:h-auto md:min-h-72"
+        className="relative h-36 overflow-hidden bg-[#7ab69a] max-[360px]:h-24 sm:h-44 md:h-auto md:min-h-72"
       >
-        <Image
-          src="/new-detour-hero.jpg"
-          alt=""
-          fill
-          loading="eager"
-          fetchPriority="high"
-          sizes="(max-width: 767px) 100vw, 50vw"
-          className="object-cover object-[62%_33%] contrast-[0.96] saturate-[0.92] md:object-[68%_25%]"
-        />
+        <div className="absolute inset-y-0 left-1/2 h-full aspect-[5/3] max-w-full -translate-x-1/2">
+          <Image
+            src="/new-detour-hero.jpg"
+            alt=""
+            fill
+            loading="eager"
+            fetchPriority="high"
+            sizes="(max-width: 639px) 240px, (max-width: 767px) 294px, (max-width: 1100px) 50vw, 560px"
+            className="object-cover object-top contrast-[0.96] saturate-[0.92] [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
+          />
+        </div>
         <div className="absolute inset-0 bg-mint/10 mix-blend-multiply" />
         <div className="absolute inset-y-0 left-0 hidden w-20 bg-gradient-to-r from-paper to-transparent md:block lg:w-24" />
       </div>
