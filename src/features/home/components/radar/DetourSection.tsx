@@ -30,6 +30,9 @@ export function DetourSection({
   return (
     <section
       id="detour"
+      data-radar-ids={encodeURIComponent(
+        JSON.stringify(events.map((event) => event.id)),
+      ).replaceAll("'", "%27")}
       className="detour-decor detour-decor--radar relative scroll-mt-20 overflow-x-clip bg-mint"
     >
       <link

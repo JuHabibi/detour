@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/event-sync",
       "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/radar-history",
+      "schedule": "0 12 * * *"
     }
   ]
 }

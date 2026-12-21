@@ -154,6 +154,34 @@ invalidatePublicExplorerCache()
 Le cache IA per-event **n’est pas** invalidé au sync : clés content-addressed
 (input IA + model + promptVersion). Event inchangé → hit ; event modifié → nouvelle clé.
 
+**Historique éditorial du Radar**
+
+Le cron indépendant `GET /api/cron/radar-history` est planifié à 12 h UTC en production
+(`CRON_SECRET`, `VERCEL_ENV=production`). Il lit la Home publique canonique sans transmettre
+le secret. L’attribut SSR `data-radar-ids` de `DetourSection` contient les identifiants
+ordonnés (tête puis carrousel). Le relevé reflète la réponse servie, y compris si l’ISR
+régénère la page en arrière-plan. Le cron ne lance aucun calcul de classement lui-même.
+
+Appliquer `20261221170000_create_radar_daily_selections.sql` avec dbmate avant le déploiement.
+Le premier relevé valide de chaque jour civil de Paris est conservé dans
+`radar_daily_selections`. La réponse indique `recorded` ou `already_recorded`.
+Une Home indisponible, sans Radar ou avec des identifiants invalides renvoie 503.
+Une erreur d’écriture renvoie 500. On peut rappeler le même GET avec
+`Authorization: Bearer $CRON_SECRET` le jour même. Un jour manquant reste inconnu.
+
+Pour contrôler le dernier relevé sur la base cible, exécuter la requête suivante.
+
+```sql
+SELECT selection_day, captured_at, position, event_id, first_seen_day
+FROM radar_exposures
+WHERE selection_day = (SELECT max(selection_day) FROM radar_daily_selections)
+ORDER BY position;
+```
+
+La première apparition observée commence avec la collecte. Une nouvelle séance du même
+`event_id` conserve son historique. Un changement d’identifiant source crée une nouvelle
+identité. Le relevé ne mesure ni les variations intrajournalières ni les vues individuelles.
+
 `app/page.tsx` et `app/explorer/page.tsx` restent des points d’entrée minimaux.
 L’orchestration métier vit dans `get-public-home-data` (snapshot + materialize)
 et `get-public-explorer-initial-page` (1ʳᵉ page Explorer seule).
