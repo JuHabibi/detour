@@ -161,7 +161,7 @@ describe("resolveRadarPickReason", () => {
     ).toBeNull();
   });
 
-  it("ne crée pas de fallback générique sans reason IA ni override", () => {
+  it("ne crée pas de fallback générique sans raison IA", () => {
     expect(
       resolveRadarPickReason(
         radarItem({
@@ -183,60 +183,42 @@ describe("resolveRadarPickReason", () => {
     ).toBeNull();
   });
 
-  it("applique les overrides manuels temporaires par id OpenAgenda", () => {
-    expect(
-      resolveRadarPickReason(
-        radarItem({ id: "openagenda:36101666", radarAiReasons: undefined }),
-      ),
-    ).toBe(
-      "Un spectacle où le papier prend vie en musique, porté par la compagnie Sans soucis.",
-    );
-
-    expect(
-      resolveRadarPickReason(
-        radarItem({ id: "openagenda:96155797", radarAiReasons: undefined }),
-      ),
-    ).toBe(
-      "Quatre jours pour passer de l’autre côté de la caméra et s’essayer au cinéma d’horreur, entre improvisation, quiz et défis.",
-    );
-
-    expect(
-      resolveRadarPickReason(
-        radarItem({ id: "openagenda:56369478", radarAiReasons: undefined }),
-      ),
-    ).toBe(
-      "Un voyage musical dans l’Amérique des années 20 et 30, entre ragtime, country blues et premiers accents du jazz, avec humour et groove.",
-    );
+  it("écarte la billetterie même quand la phrase figure mot pour mot dans la description", () => {
+    const reason = "La billetterie ouvre le 3 septembre à midi.";
+    expect(resolveRadarPickReason(radarItem({
+      description: reason, radarAiReasons: [reason],
+    }))).toBeNull();
   });
 
-  it("ne force pas d’override sur Un monde en couleurs (encart masqué)", () => {
-    expect(
-      resolveRadarPickReason(
-        radarItem({
-          id: "openagenda:77305621",
-          title: "Un monde en couleurs",
-          description:
-            'Exposition en lien avec le spectacle "Le magicien des couleurs"',
-          radarAiReasons: undefined,
-        }),
-      ),
-    ).toBeNull();
+  it("ne génère pas de texte à partir de l’identifiant", () => {
+    expect(resolveRadarPickReason(radarItem({ id: "openagenda:36101666" }))).toBeNull();
   });
 
-  it("laisse une reason IA validée primer sur l’override manuel", () => {
-    expect(
-      resolveRadarPickReason(
-        radarItem({
-          id: "openagenda:36101666",
-          title: "Saison culturelle : La Fabrique",
-          description:
-            "Ce théâtre de papier et musique est à découvrir. Concerts enregistrés pour un CD live.",
-          radarAiReasons: [
-            "Concerts enregistrés pour la réalisation d’un CD live.",
-          ],
-        }),
-      ),
-    ).toBe("Concerts enregistrés pour la réalisation d’un CD live.");
+  it("choisit le détail documenté au-delà du titre, pour une discipline inédite", () => {
+    const title = "Balade sur les traces des animaux";
+    const detail = "Les visiteurs moulent les empreintes découvertes dans la boue.";
+    const item = radarItem({ title, description: title + ". " + detail });
+    for (const reasons of [[title, detail], [detail, title]]) {
+      expect(resolveRadarPickReason({ ...item, radarAiReasons: reasons })).toBe(detail);
+    }
+  });
+
+  it("écarte une première liée à une séance et conserve un fait durable", () => {
+    const detail = "Les participants fabriquent leur propre lanterne.";
+    const premiere = "Première du spectacle après une résidence locale.";
+    expect(resolveRadarPickReason(radarItem({
+      description: premiere + " " + detail, radarAiReasons: [premiere, detail],
+    }))).toBe(detail);
+  });
+
+  it("affiche une phrase entière ou masque un extrait trop long ou déjà coupé", () => {
+    const full = "Les participants fabriquent leur propre lanterne.";
+    const long = full.repeat(5);
+    for (const incomplete of [long, full.slice(0, -1) + "…"]) {
+      const item = radarItem({ description: long, radarAiReasons: [incomplete] });
+      expect(resolveRadarPickReason(item)).toBeNull();
+      expect(resolveRadarPickReason({ ...item, radarAiReasons: [incomplete, full] })).toBe(full);
+    }
   });
 
   it("ignore relevanceReason machine", () => {

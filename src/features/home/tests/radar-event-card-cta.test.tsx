@@ -31,6 +31,7 @@ function baseEvent(overrides: Partial<EventItem> = {}): EventItem {
     startAt: "2026-10-28T15:00:00+02:00",
     time: "15h00",
     image: "https://example.com/poster.jpg",
+    radarAiReasons: ["Ce théâtre de papier et musique est à découvrir."],
     description:
       "« La Fabrique », de la compagnie Sans soucis. Ce théâtre de papier et musique est à découvrir.",
     sourceUrl: "https://openagenda.example/fabrique",

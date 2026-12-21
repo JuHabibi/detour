@@ -64,7 +64,8 @@ describe("DetourSection — pas de plafond UI sur la sélection Radar", () => {
   });
 
   it("présente un choix sans affiche et sans carrousel vide", () => {
-    const lead = { ...eventAt(0), image: "", id: "openagenda:36101666" };
+    const reason = "Sur scène, le papier prend vie en musique.";
+    const lead = { ...eventAt(0), image: "", description: reason, radarAiReasons: [reason] };
     const html = renderToStaticMarkup(
       <DetourSection
         events={[lead]}
