@@ -26,6 +26,15 @@ function event(id: string, title = "Titre"): DetourEvent {
 }
 
 describe("createHighlightAssessmentProvider", () => {
+  it("respecte le modèle explicite et utilise Luna si la variable est vide", () => {
+    const provider = (model: string) => createHighlightAssessmentProvider({
+      DETOUR_AI_API_KEY: "test",
+      DETOUR_AI_MODEL: model,
+    });
+    expect(provider("  ").cacheContext.model).toBe("gpt-6-luna");
+    expect(provider(" gpt-4o-mini ").cacheContext.model).toBe("gpt-4o-mini");
+  });
+
   it("fallback sans clé API → noop", () => {
     const provider = createHighlightAssessmentProvider({});
     expect(provider).toBeInstanceOf(NoopHighlightAssessmentProvider);

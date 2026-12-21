@@ -3,7 +3,7 @@ import type { DetourEvent } from "@/domain/events/event";
 import type { HighlightAssessmentProvider } from "@/application/ports/highlight-assessment";
 import {
   AI_ASSESSMENT_DEFAULT_MODEL,
-  AI_ASSESSMENT_DEFAULT_TEMPERATURE,
+  assessmentGeneration,
   AI_ASSESSMENT_PROMPT_VERSION,
 } from "@/infrastructure/ai/openai-highlight-assessment.provider";
 
@@ -13,7 +13,7 @@ export class NoopHighlightAssessmentProvider
   readonly cacheContext = {
     model: AI_ASSESSMENT_DEFAULT_MODEL,
     promptVersion: AI_ASSESSMENT_PROMPT_VERSION,
-    generation: { temperature: AI_ASSESSMENT_DEFAULT_TEMPERATURE },
+    generation: assessmentGeneration(AI_ASSESSMENT_DEFAULT_MODEL),
   };
 
   async assess(_events: DetourEvent[]): Promise<AiHighlightAssessment[]> {
