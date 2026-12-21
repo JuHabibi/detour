@@ -10,6 +10,7 @@
     "test": "vitest run",
     "audit:evaluate": "tsx scripts/evaluate-editorial-snapshot.mts",
     "audit:challenger": "tsx scripts/evaluate-selector-challenger.mts",
+    "audit:radar": "node --import tsx scripts/audit-radar-renewal.mts",
     "backfill:pra-concerts": "tsx scripts/backfill-product-category-concert-pra.mts",
     "backfill:cinema": "tsx scripts/backfill-product-category-cinema.mts",
     "db:migrate": "dbmate --env-file .env.local up",
