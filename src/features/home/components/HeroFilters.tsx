@@ -8,7 +8,7 @@ export function HeroFilters({ hasSelection }: { hasSelection: boolean }) {
 
   return (
     <section className="grid overflow-hidden bg-paper md:grid-cols-2">
-      <div className="flex flex-col justify-center px-5 py-6 md:px-8 md:py-8 lg:pl-[max(3rem,calc((100vw-var(--detour-shell-max))/2+3rem))]">
+      <div className="@container flex flex-col justify-center px-5 py-6 md:px-8 md:py-8 lg:pl-[max(3rem,calc((100vw-var(--detour-shell-max))/2+3rem))]">
         <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-sand">
           Radar culturel · {CITY}
         </p>
@@ -19,10 +19,10 @@ export function HeroFilters({ hasSelection }: { hasSelection: boolean }) {
           À Orléans et alentour, des rendez-vous à découvrir avant qu’il ne soit
           trop tard.
         </p>
-        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1">
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 @max-[340px]:gap-x-3 @max-[310px]:[&_svg]:hidden">
           <Link
             href={hasSelection ? "#detour" : "/explorer"}
-            className="inline-flex min-h-11 items-center gap-2 bg-ink px-4 text-sm font-medium text-paper hover:bg-coral hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+            className="inline-flex min-h-11 items-center gap-2 bg-ink px-4 @max-[340px]:px-3 text-sm font-medium text-paper hover:bg-coral hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
           >
             {hasSelection ? "Voir la sélection" : "Explorer les sorties"}
             <Icon aria-hidden className="size-4" />
@@ -31,7 +31,7 @@ export function HeroFilters({ hasSelection }: { hasSelection: boolean }) {
             href="/orleans/ce-week-end"
             className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink underline decoration-coral underline-offset-4 hover:decoration-ink"
           >
-            Ce week-end <ArrowRight aria-hidden className="size-4" />
+            Ce week-end <ArrowRight aria-hidden className="size-4 @max-[340px]:hidden" />
           </Link>
         </div>
       </div>
@@ -39,7 +39,7 @@ export function HeroFilters({ hasSelection }: { hasSelection: boolean }) {
         aria-hidden
         className="relative h-36 overflow-hidden bg-[#7ab69a] max-[360px]:h-24 sm:h-44 md:h-auto md:min-h-72"
       >
-        <div className="absolute inset-y-0 left-1/2 h-full aspect-[5/3] max-w-full -translate-x-1/2">
+        <div className="absolute inset-y-0 left-1/2 md:left-[min(50%,calc(var(--detour-shell-max)/4))] h-full aspect-[5/3] max-w-full -translate-x-1/2">
           <Image
             src="/new-detour-hero.jpg"
             alt=""
