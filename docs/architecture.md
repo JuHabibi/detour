@@ -182,6 +182,40 @@ La première apparition observée commence avec la collecte. Une nouvelle séanc
 `event_id` conserve son historique. Un changement d’identifiant source crée une nouvelle
 identité. Le relevé ne mesure ni les variations intrajournalières ni les vues individuelles.
 
+**Mesurer le renouvellement du Radar**
+
+Depuis la racine du projet, avec Node 22 et `DATABASE_URL` dans l’environnement ou
+`.env.local`, lancer l’audit en lecture seule. La commande interroge PostgreSQL une
+seule fois, sans accès à la Home, au classement ni au fournisseur IA.
+
+```bash
+bun run audit:radar
+bun run audit:radar --as-of 2026-12-28 --json
+```
+
+Le jour J est le dernier relevé disponible au plus tard à la date demandée
+(par défaut aujourd’hui à Paris). Le rapport indique la date réellement retenue.
+Pour chaque durée N de 7, 14 ou 30 jours, deux lectures se complètent.
+
+- **Visite à N jours d’intervalle.** On compare J au jour exact J−N. Le taux de
+  renouvellement mesure la part des événements de J absents à J−N. Les entrants
+  sont distingués selon leur première apparition observée, avant ou après la
+  référence. Le Top 3 commun compte les identifiants conservés, indépendamment de
+  leur ordre. Le maintien en tête est indiqué séparément. Si J−N manque, la
+  comparaison reste indisponible.
+- **Exposition sur N jours.** De J−N+1 à J inclus, on compte les événements
+  distincts et les jours de présence de chacun dans la sélection, dans le Top 3
+  et en tête. Un retour est compté le jour où un événement déjà observé revient
+  après une absence attestée la veille. Le rapport précise le nombre de jours et
+  de paires de jours consécutifs disponibles. Sans paire, le nombre de retours
+  reste inconnu.
+
+Par exemple, pour J au 28 décembre, la semaine couvre les 22 à 28 décembre et
+la comparaison utilise le 21. Trois entrées sur dix en fin de sélection donnent
+30 % de renouvellement avec un Top 3 inchangé. Le JSON détaille tous les événements,
+les dates de retour et les jours manquants. Les titres proviennent du catalogue
+actuel, les identifiants historiques restent disponibles même après une suppression.
+
 `app/page.tsx` et `app/explorer/page.tsx` restent des points d’entrée minimaux.
 L’orchestration métier vit dans `get-public-home-data` (snapshot + materialize)
 et `get-public-explorer-initial-page` (1ʳᵉ page Explorer seule).
