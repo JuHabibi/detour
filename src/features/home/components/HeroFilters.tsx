@@ -1,61 +1,58 @@
-"use client";
-
 import Image from "next/image";
+import Link from "next/link";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { CITY } from "@/config/city";
 
-/**
- * Hero éditorial — texte gauche, image droite, contenu contenu dans le hero.
- */
-export function HeroFilters() {
+export function HeroFilters({ hasSelection }: { hasSelection: boolean }) {
+  const Icon = hasSelection ? ArrowDown : ArrowRight;
+
   return (
-    <section className="overflow-hidden bg-paper">
-      <div className="grid w-full md:grid-cols-[minmax(0,1.05fr)_minmax(18rem,0.95fr)] md:items-stretch 2xl:grid-cols-[minmax(0,1fr)_minmax(20rem,1.08fr)]">
-        <div className="flex flex-col justify-center px-5 pt-7 pb-6 md:px-8 md:py-11 lg:py-12 lg:pl-[max(3rem,calc((100vw-var(--detour-shell-max))/2+3rem))] lg:pr-12 2xl:pr-14 2xl:py-14 min-[1920px]:pr-16">
-          <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-sand">
-            Radar culturel · {CITY}
-          </p>
-
-          <h1 className="mt-4 max-w-[16ch] text-left font-display text-[2.1rem] leading-[1.02] tracking-tight text-ink sm:text-[2.55rem] md:mt-5 md:max-w-[15ch] md:text-[3rem] lg:text-[3.5rem] 2xl:text-[3.75rem] min-[1920px]:text-[4rem]">
-            Repérez aujourd’hui ce que vous pourriez regretter de découvrir trop
-            tard.
-          </h1>
-
-          <p className="mt-5 max-w-md text-[0.95rem] leading-6 text-cream-dim md:mt-6 md:text-[1rem] md:leading-7 2xl:max-w-lg">
-            Détour sélectionne ce qui mérite votre attention, pas une liste
-            exhaustive de sorties.
-          </p>
-        </div>
-
-        <div
-          aria-hidden
-          className="relative hidden min-h-[24.5rem] w-full overflow-hidden md:block lg:min-h-[27rem] 2xl:min-h-[30rem] min-[1920px]:min-h-[33rem]"
-        >
-          <Image
-            src="/new-detour-hero.jpg"
-            alt=""
-            fill
-            sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-cover object-[68%_22%] contrast-[0.96] saturate-[0.92]"
-          />
-          <div className="absolute inset-0 bg-mint/12 mix-blend-multiply" />
-          <div className="absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-paper to-transparent lg:w-24" />
+    <section className="grid overflow-hidden bg-paper md:grid-cols-2">
+      <div className="@container flex flex-col justify-center px-5 py-6 md:px-8 md:py-8 lg:pl-[max(3rem,calc((100vw-var(--detour-shell-max))/2+3rem))]">
+        <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-sand">
+          Radar culturel · {CITY}
+        </p>
+        <h1 className="mt-3 max-w-[16ch] text-balance font-display text-[2.25rem] leading-[1.02] tracking-tight text-ink md:text-[2.75rem] lg:text-[3.5rem]">
+          Les sorties qui valent le détour.
+        </h1>
+        <p className="mt-3 max-w-md text-[0.95rem] leading-6 text-cream-dim">
+          À Orléans et alentour, des rendez-vous à découvrir avant qu’il ne soit
+          trop tard.
+        </p>
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 @max-[340px]:gap-x-3 @max-[310px]:[&_svg]:hidden">
+          <Link
+            href={hasSelection ? "#detour" : "/explorer"}
+            className="inline-flex min-h-11 items-center gap-2 bg-ink px-4 @max-[340px]:px-3 text-sm font-medium text-paper hover:bg-coral hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+          >
+            {hasSelection ? "Voir la sélection" : "Explorer les sorties"}
+            <Icon aria-hidden className="size-4" />
+          </Link>
+          <Link
+            href="/orleans/ce-week-end"
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink underline decoration-coral underline-offset-4 hover:decoration-ink"
+          >
+            Ce week-end <ArrowRight aria-hidden className="size-4 @max-[340px]:hidden" />
+          </Link>
         </div>
       </div>
-
-        <div
-          aria-hidden
-          className="relative aspect-[530/426] overflow-hidden sm:mx-8 md:hidden"
-        >
+      <div
+        aria-hidden
+        className="relative h-36 overflow-hidden bg-[#7ab69a] max-[360px]:h-24 sm:h-44 md:h-auto md:min-h-72"
+      >
+        <div className="absolute inset-y-0 left-1/2 md:left-[min(50%,calc(var(--detour-shell-max)/4))] h-full aspect-[5/3] max-w-full -translate-x-1/2">
           <Image
             src="/new-detour-hero.jpg"
             alt=""
             fill
-            priority
-            sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-cover object-[62%_20%] contrast-[0.96] saturate-[0.92]"
+            loading="eager"
+            fetchPriority="high"
+            sizes="(max-width: 639px) 240px, (max-width: 767px) 294px, (max-width: 1100px) 50vw, 560px"
+            className="object-cover object-top contrast-[0.96] saturate-[0.92] [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]"
           />
-          <div className="absolute inset-0 bg-mint/10 mix-blend-multiply" />
         </div>
+        <div className="absolute inset-0 bg-mint/10 mix-blend-multiply" />
+        <div className="absolute inset-y-0 left-0 hidden w-20 bg-gradient-to-r from-paper to-transparent md:block lg:w-24" />
+      </div>
     </section>
   );
 }

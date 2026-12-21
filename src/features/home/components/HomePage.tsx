@@ -155,7 +155,7 @@ export function HomePage({
             </div>
           </div>
         ) : null}
-        <HeroFilters />
+        <HeroFilters hasSelection={displayedHighlights.length > 0} />
         <DetourSection
           events={displayedHighlights}
           favorites={personal.favorites as Set<string>}
