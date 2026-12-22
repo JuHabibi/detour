@@ -1,3 +1,4 @@
+import { withEventItemDates } from "@/application/map-detour-event-to-ui";
 import type { EventItem } from "@/data/types";
 import { isParisDateKey, toParisDateKey } from "@/domain/time/when-filter";
 
@@ -13,7 +14,7 @@ export type ExplorerDay = {
   key: string;
   label: string;
   date?: { weekday: string; day: string; month: string; year: string };
-  events: { event: EventItem; index: number }[];
+  events: { event: EventItem; sessionCount?: number }[];
 };
 
 function groupKey(event: EventItem) {
@@ -46,14 +47,51 @@ function heading(key: string) {
   };
 }
 
-/** Une entrée par carte, sur sa séance projetée. Ne jamais étendre une plage en séances. */
+/** Le SQL fournit déjà les séances de la fenêtre. Une carte par événement
+ * et par jour réel, sans étendre les plages continues en dates fictives.
+ * On garde la liste complète pour la fiche et le choix de séance. */
 export function groupExplorerDays(events: EventItem[]): ExplorerDay[] {
   const groups = new Map<string, ExplorerDay>();
-  for (const [index, event] of events.entries()) {
-    const key = groupKey(event);
+
+  function add(key: string, entry: ExplorerDay["events"][number]) {
     const group = groups.get(key);
-    if (group) group.events.push({ event, index });
-    else groups.set(key, { key, ...heading(key), events: [{ event, index }] });
+    if (group) group.events.push(entry);
+    else groups.set(key, { key, ...heading(key), events: [entry] });
   }
-  return Array.from(groups.values());
+
+  for (const event of events) {
+    if (!event.occurrences?.length) {
+      add(groupKey(event), { event });
+      continue;
+    }
+
+    const entries = new Map<string, { event: EventItem; sessionCount: number }>();
+    for (const slot of event.occurrences) {
+      const row = withEventItemDates(event, slot);
+      const key = groupKey(row);
+      const existing = entries.get(key);
+      if (!existing) {
+        entries.set(key, { event: row, sessionCount: 1 });
+      } else {
+        existing.sessionCount += 1;
+        if (startsAt(row) < startsAt(existing.event)) existing.event = row;
+      }
+    }
+    for (const [key, entry] of entries) add(key, entry);
+  }
+
+  // Une séance secondaire peut précéder la première séance d’une autre fiche.
+  const days = Array.from(groups.values());
+  for (const day of days) {
+    day.events.sort((a, b) => startsAt(a.event) - startsAt(b.event));
+  }
+  return days.sort((a, b) => dayOrder(a.key).localeCompare(dayOrder(b.key)));
+}
+
+function startsAt(event: EventItem) {
+  return event.startAt ? Date.parse(event.startAt) : Number.POSITIVE_INFINITY;
+}
+
+function dayOrder(key: string) {
+  return key === "span" ? "" : key;
 }

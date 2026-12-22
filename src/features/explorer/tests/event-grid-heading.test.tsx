@@ -29,6 +29,15 @@ describe("EventGrid", () => {
     expect(html).toContain("0 sortie");
   });
 
+  it("ne double pas le point du mois abrégé dans le titre", () => {
+    const resultTitle = explorerPeriodResultTitle("range", {
+      from: "2026-12-26", to: "2026-12-27",
+    });
+    const html = renderToStaticMarkup(<EventGrid {...props} resultTitle={resultTitle} />);
+    const heading = html.match(/<h1.*?<\/h1>/)?.[0].replace(/<[^>]+>/g, "");
+    expect(heading).toBe("26–27 déc.");
+  });
+
   it("propose d’élargir la période ou d’effacer les critères uniquement pour un résultat vide", () => {
     const actions = { onBroaden: () => {}, onClear: () => {} };
     const html = renderToStaticMarkup(<EventGrid {...props} {...actions} />);

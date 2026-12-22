@@ -178,7 +178,6 @@ export function ExplorerSection({
     load,
   });
 
-  const canShowMore = Boolean(nextCursor) && !loading && !loadingMore;
   const range =
     when === "range" && rangeFrom && rangeTo
       ? { from: rangeFrom, to: rangeTo }
@@ -235,6 +234,7 @@ export function ExplorerSection({
     <EventGrid
       city={city}
       pending={loading}
+      loadingMore={loadingMore}
       failed={Boolean(error)}
       onBroaden={
         when !== "upcoming" ? () => handlePresetChange("upcoming") : undefined
@@ -254,7 +254,7 @@ export function ExplorerSection({
       resultTitle={explorerPeriodResultTitle(when, range)}
       emptyMessage={explorerPeriodEmptyMessage(when, range)}
       toolbar={
-        <div className="flex flex-col">
+        <div className="relative flex flex-col">
           <ExplorerFilterBar
             searchInput={searchInput}
             onSearchInputChange={setSearchInput}
@@ -271,12 +271,8 @@ export function ExplorerSection({
             onAudienceChange={handleAudienceChange}
           />
           <p
-            className={
-              loading || loadingMore
-                ? "mt-2 min-h-4 text-[12px] text-sand"
-                : "sr-only"
-            }
-            aria-live="polite"
+            className="pointer-events-none absolute right-0 top-full pt-0.5 text-xs leading-4 text-sand md:pt-1"
+            role="status"
           >
             {loadingMore ? "Chargement…" : loading ? "Mise à jour…" : ""}
           </p>
@@ -301,7 +297,7 @@ export function ExplorerSection({
       carnetCounts={carnetCounts}
       onOrganizeCarnets={onOrganizeCarnets}
       onOpenDetail={onOpenDetail}
-      onShowMore={canShowMore ? () => void loadMore() : undefined}
+      onShowMore={nextCursor ? () => void loadMore() : undefined}
     />
   );
 }

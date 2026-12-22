@@ -27,6 +27,8 @@ import { cn } from "@/lib/cn";
 type ExplorerEventCardProps = HomeEventCardProps & {
   layout?: "grid" | "list";
   timeOnly?: boolean;
+  /** En vue par date, seules les séances du groupe sont comptées. */
+  sessionCount?: number;
 };
 
 export function ExplorerEventCard({
@@ -39,12 +41,13 @@ export function ExplorerEventCard({
   onOpenDetail,
   layout = "grid",
   timeOnly = false,
+  sessionCount,
 }: ExplorerEventCardProps) {
   const list = layout === "list";
   const price = formatPrice(event.price);
   const when = timeOnly && event.time ? event.time : formatWhen(event);
   const signal = !event.image && resolveSignal(event);
-  const sessions = remainingSessions(event)?.length ?? 0;
+  const sessions = sessionCount ?? remainingSessions(event)?.length ?? 0;
   const heading = (
     <>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
