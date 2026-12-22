@@ -8,7 +8,8 @@ vi.mock("next/image", () => ({
     alt?: string;
     src?: string | { src: string };
   }) {
-    const src = typeof props.src === "string" ? props.src : props.src?.src ?? "";
+    const src =
+      typeof props.src === "string" ? props.src : (props.src?.src ?? "");
     return createElement("img", { alt: props.alt ?? "", src });
   },
 }));
@@ -69,5 +70,24 @@ describe("ExplorerEventCard avec image", () => {
     );
 
     expect(html).not.toContain("Orléans");
+  });
+});
+
+describe("Séances dans Explorer", () => {
+  it("annonce les séances restantes sans compter les dates passées", () => {
+    const event = explorerEvent({
+      occurrences: ["2023-02-01", "2099-01-03", "2099-01-04"].map((day) => ({
+        startAt: day + "T14:00:00Z",
+        endAt: day + "T16:00:00Z",
+        allDay: false,
+      })),
+    });
+    for (const layout of ["grid", "list"] as const) {
+      const html = renderToStaticMarkup(
+        <ExplorerEventCard event={event} layout={layout} />,
+      );
+      expect(html).toContain("2 séances");
+      expect(html).not.toContain("3 séances");
+    }
   });
 });

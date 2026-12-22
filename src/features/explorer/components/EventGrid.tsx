@@ -1,13 +1,20 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowDown, LayoutGrid, List } from "lucide-react";
+import { groupExplorerDays, type ExplorerDay } from "../explorer-days";
+import { cn } from "@/lib/cn";
 import { ExplorerEventCard } from "@/features/explorer/components/ExplorerEventCard";
 import type { OpenEventDetailHandler } from "@/components/event/EventDetailModal";
 import type { EventItem } from "@/data/types";
 
 type EventGridProps = {
-  /** Titre principal de la page Explorer. */
-  title?: string;
-  /** Sous-titre dynamique selon le filtre temporel. */
-  resultTitle?: string;
+  resultTitle: string;
+  city?: string | null;
+  pending?: boolean;
+  failed?: boolean;
+  onBroaden?: () => void;
+  onClear?: () => void;
   /** Message empty state — oriente vers d’autres filtres. */
   emptyMessage?: string;
   toolbar?: ReactNode;
@@ -28,8 +35,41 @@ const DEFAULT_EMPTY_MESSAGE =
 const SHELL =
   "mx-auto max-w-[var(--detour-shell-max)] px-5 md:px-10 lg:px-16 2xl:px-20 min-[1920px]:px-24";
 
+function DayHeading({ day }: { day: ExplorerDay }) {
+  const { date } = day;
+  return (
+    <h2 className="sticky top-[calc(var(--detour-header-height,3.25rem)+var(--explorer-toolbar,0px))] z-10 self-start bg-paper py-3 font-display text-[1.35rem] font-medium leading-tight tracking-tight lg:bg-transparent lg:pt-5 lg:text-3xl">
+      {date ? (
+        <time dateTime={day.key}>
+          <span className="lg:hidden">{day.label}</span>
+          <span className="hidden lg:block">
+            <span className="block font-sans text-xs font-medium uppercase tracking-[0.16em]">
+              {date.weekday}
+            </span>
+            <span className="mt-2 inline-block bg-linear-to-b from-transparent from-65% via-mint-soft via-65% to-mint-soft px-1 text-[4rem] leading-[0.86] tracking-[-0.06em]">
+              {date.day}
+            </span>{" "}
+            <span className="inline-block text-2xl leading-tight">
+              {date.month}{" "}
+              <span className="block font-sans text-xs tracking-normal text-sand">
+                {date.year}
+              </span>
+            </span>
+          </span>
+        </time>
+      ) : (
+        day.label
+      )}
+    </h2>
+  );
+}
+
 export function EventGrid({
-  title = "Explorer les sorties",
+  city,
+  pending,
+  failed,
+  onBroaden,
+  onClear,
   resultTitle,
   emptyMessage = DEFAULT_EMPTY_MESSAGE,
   toolbar,
@@ -42,84 +82,170 @@ export function EventGrid({
   onOpenDetail,
   onShowMore,
 }: EventGridProps) {
+  const [byDay, setByDay] = useState(false);
+  const toolbarRef = useRef<HTMLElement>(null);
+  // Les filtres peuvent passer sur deux lignes suivant les sélections et le zoom.
+  useEffect(() => {
+    const bar = toolbarRef.current;
+    if (!bar || !byDay) return;
+    const observer = new ResizeObserver(() => {
+      bar.parentElement?.style.setProperty(
+        "--explorer-toolbar",
+        bar.offsetHeight + "px",
+      );
+    });
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [byDay]);
   const total = totalCount ?? events.length;
-  const countLabel =
-    total === 0
-      ? "0 proposition"
-      : total > events.length
-        ? `${events.length} sur ${total}`
-        : `${events.length} proposition${events.length > 1 ? "s" : ""}`;
+  const place = city ? `à ${city}` : "autour d’Orléans";
+  const days = byDay ? groupExplorerDays(events) : [];
+
+  function card(event: EventItem, index: number, timeOnly = false) {
+    return (
+      <ExplorerEventCard
+        key={event.id}
+        event={event}
+        layout={byDay ? "list" : "grid"}
+        timeOnly={timeOnly}
+        priority={index < 3}
+        isFavorite={favorites.has(event.id)}
+        onToggleFavorite={onToggleFavorite}
+        carnetCount={carnetCounts?.get(event.id) ?? 0}
+        onOrganizeCarnets={onOrganizeCarnets}
+        onOpenDetail={onOpenDetail}
+      />
+    );
+  }
 
   return (
     <div id="explorer" className="scroll-mt-20">
-      {/* Zone outil — fond uni, sans texture */}
       {toolbar ? (
         <section
+          ref={toolbarRef}
           aria-label="Filtres d’exploration"
           className="sticky top-[var(--detour-header-height,3.25rem)] z-30 border-b border-line bg-paper/95 backdrop-blur-sm"
         >
-          <div className={`${SHELL} py-5 md:py-6`}>
-            <div className="mx-auto w-full max-w-[760px]">{toolbar}</div>
-          </div>
+          <div className={`${SHELL} pb-2 pt-1 md:pb-4 md:pt-2`}>{toolbar}</div>
         </section>
       ) : null}
 
-      {/* Zone résultats — fond texturé paper */}
       <section className="detour-decor detour-decor--explorer relative overflow-x-clip bg-foam">
-        <div className={`relative z-[1] ${SHELL} pt-8 pb-2 md:pt-10`}>
-          <header className="mb-5 flex items-end justify-between gap-4 md:mb-6">
+        <div className={`relative z-[1] ${SHELL} pb-2 pt-5 md:pt-9`}>
+          <header className="mb-5 flex items-center justify-between gap-2 md:mb-8">
             <div className="min-w-0">
-              <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.16em] text-sand md:mb-2.5">
-                Parcourir
-              </p>
-              <h1 className="font-display text-[1.75rem] leading-[1.02] tracking-tight text-ink md:text-[2.25rem] lg:text-[2.5rem]">
-                {title}
+              <h1 className="text-balance font-display text-[clamp(1.75rem,4.2vw,3.75rem)] font-medium leading-[1.04] tracking-[-0.045em]">
+                {resultTitle}
+                <span className="text-coral" aria-hidden>
+                  .
+                </span>
               </h1>
-              {resultTitle ? (
-                <p className="mt-3 max-w-lg text-sm leading-6 text-cream-dim md:mt-3.5">
-                  {resultTitle}
-                </p>
-              ) : null}
+              <p
+                className="mt-1 text-[12px] leading-snug text-sand md:text-sm"
+                aria-live="polite"
+              >
+                {pending || failed ? null : (
+                  <span className="font-medium text-ink">
+                    {total} sortie{total > 1 ? "s" : ""}{" "}
+                  </span>
+                )}
+                {place}
+              </p>
             </div>
-            <p className="shrink-0 pb-0.5 text-right text-[12px] uppercase tracking-[0.12em] text-sand">
-              {countLabel}
-            </p>
+            <div
+              className="flex shrink-0 border border-ink/20 bg-foam"
+              role="group"
+              aria-label="Affichage"
+            >
+              {[
+                { label: "Grille", Icon: LayoutGrid, list: false },
+                { label: "Par date", Icon: List, list: true },
+              ].map(({ label, Icon, list }) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={byDay === list}
+                  title={label}
+                  onClick={() => setByDay(list)}
+                  className={cn(
+                    "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 md:px-4",
+                    byDay === list
+                      ? "bg-ink text-foam"
+                      : "text-ink hover:bg-sauge",
+                  )}
+                >
+                  <Icon aria-hidden className="size-4" />
+                  <span className="sr-only md:not-sr-only">{label}</span>
+                </button>
+              ))}
+            </div>
           </header>
 
           {events.length === 0 ? (
-            <p className="max-w-lg font-editorial text-2xl leading-snug text-ink">
-              {emptyMessage}
-            </p>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 gap-x-5 gap-y-5 md:grid-cols-2 md:gap-y-7 lg:grid-cols-4 lg:gap-y-8">
-                {events.map((event, index) => (
-                  <ExplorerEventCard
-                    key={event.id}
-                    event={event}
-                    priority={index < 3}
-                    isFavorite={favorites.has(event.id)}
-                    onToggleFavorite={onToggleFavorite}
-                    carnetCount={carnetCounts?.get(event.id) ?? 0}
-                    onOrganizeCarnets={onOrganizeCarnets}
-                    onOpenDetail={onOpenDetail}
-                  />
-                ))}
-              </div>
-
-              {onShowMore ? (
-                <div className="mt-10 flex justify-center md:mt-12">
-                  <button
-                    type="button"
-                    onClick={onShowMore}
-                    className="min-h-11 bg-mint px-5 text-sm font-medium uppercase tracking-[0.1em] text-ink transition-colors hover:bg-ink hover:text-foam"
-                  >
-                    Voir plus
-                  </button>
+            !pending &&
+            !failed && (
+              <div className="border-t border-ink/20 py-7">
+                <p className="max-w-lg text-balance font-display text-2xl leading-snug">
+                  {emptyMessage}
+                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium">
+                  {onBroaden && (
+                    <button
+                      type="button"
+                      className="min-h-11 bg-ink px-5 text-foam hover:bg-mint hover:text-ink"
+                      onClick={onBroaden}
+                    >
+                      Voir les sorties à venir
+                    </button>
+                  )}
+                  {onClear && (
+                    <button
+                      type="button"
+                      className="min-h-11 underline underline-offset-4"
+                      onClick={onClear}
+                    >
+                      Effacer les critères
+                    </button>
+                  )}
                 </div>
-              ) : null}
-            </>
+              </div>
+            )
+          ) : byDay ? (
+            <div className="space-y-8">
+              {days.map((day) => (
+                <section
+                  key={day.key}
+                  className="border-t border-ink/60 lg:grid lg:grid-cols-[21%_1fr] lg:gap-6"
+                >
+                  <DayHeading day={day} />
+                  <div className="min-w-0 divide-y divide-ink/15">
+                    {day.events.map(({ event, index }) =>
+                      card(event, index, day.key === event.date),
+                    )}
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2 md:gap-y-9 lg:grid-cols-4">
+              {events.map((event, index) => card(event, index))}
+            </div>
           )}
+
+          {onShowMore ? (
+            <div className="mt-10 flex flex-col items-center gap-3 md:mt-12">
+              <p className="text-xs text-sand">
+                {events.length} sur {total} sorties
+              </p>
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center gap-3 bg-mint px-6 text-sm font-medium text-ink transition-colors hover:bg-ink hover:text-foam"
+                onClick={onShowMore}
+              >
+                Voir plus <ArrowDown aria-hidden className="size-4" />
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <div

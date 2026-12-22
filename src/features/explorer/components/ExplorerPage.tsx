@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { OrganizeInCarnetModal } from "@/components/carnets/OrganizeInCarnetModal";
 import { EventDetailModal } from "@/components/event/EventDetailModal";
 import { Header } from "@/components/layout/Header";
@@ -12,7 +13,10 @@ import {
   ExplorerSection,
   type ExplorerInitialPage,
 } from "@/features/explorer/components/ExplorerSection";
-import type { ExplorerUrlState } from "@/features/explorer/explorer-url-state";
+import {
+  explorerUrlHref,
+  type ExplorerUrlState,
+} from "@/features/explorer/explorer-url-state";
 import { authClient } from "@/lib/auth-client";
 import { verifiedAuthUserId } from "@/lib/auth-session";
 
@@ -22,7 +26,8 @@ type ExplorerPageProps = {
 };
 
 export function ExplorerPage({ explorer, initialFilters }: ExplorerPageProps) {
-  const { data: session, isPending: isSessionPending } = authClient.useSession();
+  const { data: session, isPending: isSessionPending } =
+    authClient.useSession();
   const userId = verifiedAuthUserId(session);
   const headerUser =
     userId && session?.user
@@ -38,10 +43,13 @@ export function ExplorerPage({ explorer, initialFilters }: ExplorerPageProps) {
     loadCarnets: true,
   });
 
+  const [returnPath, setReturnPath] = useState(() =>
+    explorerUrlHref(initialFilters),
+  );
   const actions = useEventPersonalActions({
     userId,
     isSessionPending,
-    returnPath: "/explorer",
+    returnPath,
     favorites: personal.favorites,
     addFavoriteLocally: personal.addFavoriteLocally,
     rollbackFavoriteAdd: personal.rollbackFavoriteAdd,
@@ -114,7 +122,10 @@ export function ExplorerPage({ explorer, initialFilters }: ExplorerPageProps) {
           initial={explorer}
           initialFilters={initialFilters}
           favorites={personal.favorites as Set<string>}
-          onToggleFavorite={actions.toggleFavorite}
+          onToggleFavorite={(id, path) => {
+            setReturnPath(path);
+            actions.toggleFavorite(id);
+          }}
           carnetCounts={personal.carnetCounts as Map<string, number>}
           onOrganizeCarnets={
             actions.isAuthenticated ? actions.handleOrganizeCarnets : undefined

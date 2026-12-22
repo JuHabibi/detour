@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { loadExplorerEvents } from "@/app/actions/load-explorer-events";
 import { EventGrid } from "@/features/explorer/components/EventGrid";
 import { ExplorerFilterBar } from "@/features/explorer/components/ExplorerFilterBar";
@@ -38,7 +38,7 @@ type ExplorerSectionProps = {
   initial: ExplorerInitialPage;
   initialFilters: ExplorerUrlState;
   favorites: Set<string>;
-  onToggleFavorite: (id: string) => void;
+  onToggleFavorite: (id: string, returnPath: string) => void;
   carnetCounts?: Map<string, number>;
   onOrganizeCarnets?: (event: EventItem) => void;
   onOpenDetail?: OpenEventDetailHandler;
@@ -58,7 +58,9 @@ export function ExplorerSection({
 }: ExplorerSectionProps) {
   const router = useRouter();
   const [when, setWhen] = useState<WhenFilter>(initialFilters.when);
-  const [rangeFrom, setRangeFrom] = useState<string | null>(initialFilters.from);
+  const [rangeFrom, setRangeFrom] = useState<string | null>(
+    initialFilters.from,
+  );
   const [rangeTo, setRangeTo] = useState<string | null>(initialFilters.to);
   const [category, setCategory] = useState<CategoryId>(initialFilters.category);
   const [audience, setAudience] = useState<ExplorerAudienceId | null>(
@@ -100,9 +102,10 @@ export function ExplorerSection({
     return () => window.clearTimeout(handle);
   }, [searchInput]);
 
-  // Sync URL ← state (push pour filtres explicites, replace pour search / normalize).
-  useEffect(() => {
-    const urlState: ExplorerUrlState = {
+  // L’action de chargement peut finir avant la navigation Next. Conserver les
+  // critères visibles au clic sur le cœur, même si l’URL n’est pas encore à jour.
+  const filters = useMemo<ExplorerUrlState>(
+    () => ({
       when,
       from: when === "range" ? rangeFrom : null,
       to: when === "range" ? rangeTo : null,
@@ -110,12 +113,17 @@ export function ExplorerSection({
       city,
       category,
       audience,
-    };
-    const href = explorerUrlHref(urlState);
+    }),
+    [when, rangeFrom, rangeTo, debouncedSearch, city, category, audience],
+  );
+
+  // Sync URL ← state (push pour filtres explicites, replace pour search / normalize).
+  useEffect(() => {
+    const href = explorerUrlHref(filters);
     const currentState = parseExplorerUrlState(
       Object.fromEntries(new URLSearchParams(window.location.search)),
     );
-    if (sameExplorerUrlState(urlState, currentState)) {
+    if (sameExplorerUrlState(filters, currentState)) {
       urlWriteMode.current = null;
       return;
     }
@@ -126,7 +134,7 @@ export function ExplorerSection({
     } else {
       router.replace(href, { scroll: false });
     }
-  }, [when, rangeFrom, rangeTo, debouncedSearch, city, category, audience, router]);
+  }, [filters, router]);
 
   // Sync state ← URL (back / forward).
   useEffect(() => {
@@ -225,7 +233,24 @@ export function ExplorerSection({
 
   return (
     <EventGrid
-      title="Explorer les sorties"
+      city={city}
+      pending={loading}
+      failed={Boolean(error)}
+      onBroaden={
+        when !== "upcoming" ? () => handlePresetChange("upcoming") : undefined
+      }
+      onClear={
+        city || category !== "tout" || audience || searchInput
+          ? () => {
+              requestUrlWrite("push");
+              setCity(null);
+              setCategory("tout");
+              setAudience(null);
+              setSearchInput("");
+              setDebouncedSearch("");
+            }
+          : undefined
+      }
       resultTitle={explorerPeriodResultTitle(when, range)}
       emptyMessage={explorerPeriodEmptyMessage(when, range)}
       toolbar={
@@ -272,7 +297,7 @@ export function ExplorerSection({
       events={events}
       totalCount={totalCount}
       favorites={favorites}
-      onToggleFavorite={onToggleFavorite}
+      onToggleFavorite={(id) => onToggleFavorite(id, explorerUrlHref(filters))}
       carnetCounts={carnetCounts}
       onOrganizeCarnets={onOrganizeCarnets}
       onOpenDetail={onOpenDetail}
