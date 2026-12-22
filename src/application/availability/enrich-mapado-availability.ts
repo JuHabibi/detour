@@ -6,7 +6,7 @@ import {
 } from "@/infrastructure/http/http-timeout";
 import { matchMapadoCatalogEntry } from "@/infrastructure/ticketing/mapado/mapado-catalog-match";
 import { parseMapadoEventAvailabilityStatus } from "@/infrastructure/ticketing/mapado/mapado-event-status";
-import { parseMapadoPortalCatalog } from "@/infrastructure/ticketing/mapado/mapado-portal-catalog";
+import { createMapadoPortalLoader, type LoadMapadoPortal } from "@/infrastructure/ticketing/mapado/mapado-portal-loader";
 import {
   isMapadoTenantCandidate,
   type MapadoTenantConfig,
@@ -43,6 +43,7 @@ export type EnrichMapadoAvailabilityOptions = {
   tenant: MapadoTenantConfig;
   events: DetourEvent[];
   fetchImpl?: typeof fetch;
+  loadPortal?: LoadMapadoPortal;
   /** Délai par requête portail / fiche (fetch + text). Défaut 15s. */
   httpTimeoutMs?: number;
   dryRun?: boolean;
@@ -104,37 +105,11 @@ export async function enrichMapadoAvailability(
   });
   result.knownUrlCount = knownUrls.size;
 
-  let portalHtml: string | null = null;
-  try {
-    const response = await fetchImpl(
-      tenant.portalUrl,
-      withHttpTimeout(httpTimeoutMs, {
-        headers: { "user-agent": "DetourAvailabilityBot/1.0" },
-        redirect: "follow",
-      }),
-    );
-    if (!response.ok) {
-      result.errors.push(`portal_http_${response.status}`);
-    } else {
-      portalHtml = await response.text();
-      result.portalFetchOk = true;
-    }
-  } catch (error) {
-    result.errors.push(
-      `portal_fetch:${error instanceof Error ? error.message : "unknown"}`,
-    );
-  }
-
-  const catalog =
-    portalHtml !== null
-      ? parseMapadoPortalCatalog(portalHtml, tenant.portalUrl, {
-          ignoredCatalogTitles: tenant.ignoredCatalogTitles,
-        })
-      : [];
+  const loadPortal = options.loadPortal ?? createMapadoPortalLoader(options);
+  const { catalog, fetchOk, error } = await loadPortal(tenant);
+  result.portalFetchOk = fetchOk;
   result.catalogSize = catalog.length;
-  if (portalHtml !== null && catalog.length === 0) {
-    result.errors.push("portal_catalog_empty");
-  }
+  if (error) result.errors.push(error);
 
   if (catalog.length === 0 && knownUrls.size === 0) {
     return result;

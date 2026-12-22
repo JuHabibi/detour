@@ -1,3 +1,4 @@
+import type { LoadMapadoPortal } from "@/infrastructure/ticketing/mapado/mapado-portal-loader";
 import { enrichMapadoAvailability } from "@/application/availability/enrich-mapado-availability";
 import { MAPADO_CHECY_TENANT } from "@/infrastructure/ticketing/mapado/mapado-config";
 import { listUpcomingActive } from "@/infrastructure/db/event.repository";
@@ -22,6 +23,7 @@ export type AvailabilityEnrichmentRunResult = {
 export async function runDetourAvailabilityEnrichment(options?: {
   dryRun?: boolean;
   fetchImpl?: typeof fetch;
+  loadPortal?: LoadMapadoPortal;
   now?: Date;
 }): Promise<AvailabilityEnrichmentRunResult> {
   const from = options?.now ?? new Date();
@@ -39,6 +41,7 @@ export async function runDetourAvailabilityEnrichment(options?: {
       events,
       dryRun: options?.dryRun ?? false,
       fetchImpl: options?.fetchImpl,
+      loadPortal: options?.loadPortal,
       now: from,
     });
     if (tenant.id === "checy") {

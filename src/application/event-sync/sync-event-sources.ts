@@ -15,8 +15,7 @@ export async function syncEventSources(
     try {
       results.push(
         await syncEventSource({
-          adapterId: source.adapterId,
-          adapter: source.adapter,
+          ...source,
           from,
           to,
           now,

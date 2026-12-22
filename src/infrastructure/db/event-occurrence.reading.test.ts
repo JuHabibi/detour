@@ -8,6 +8,8 @@ import {
   it,
   vi,
 } from "vitest";
+import { createDetourSyncSources } from "@/infrastructure/create-detour-sync-sources";
+import { createMapadoPortalLoader } from "@/infrastructure/ticketing/mapado/mapado-portal-loader";
 import { PGlite } from "@electric-sql/pglite";
 import type { PoolClient } from "pg";
 import type { DbQueryable } from "./postgres";
@@ -138,6 +140,44 @@ describe("séances — contrat de lecture bout en bout PostgreSQL", () => {
     await db.exec(
       "UPDATE events SET last_seen_at = '2026-11-13T12:01:00Z' WHERE id = 'stale'; UPDATE events SET is_active = false WHERE id = 'inactive'",
     );
+  });
+
+  it("remplace la séance contredite par la billetterie dans Explorer, la fiche et le calendrier", async () => {
+    const slot = {
+      startAt: "2027-01-21T19:30:00.000Z",
+      endAt: "2027-01-21T21:30:00.000Z",
+      allDay: false,
+    };
+    const original = {
+      ...event("openagenda:fixture", [slot]), ...slot,
+      title: "Le Bourgeois gentilhomme", city: "Chécy", venue: "Espace George Sand",
+      registrationUrl: "https://www.checy.fr/billetterie/",
+    };
+    const page = readFileSync(new URL(
+      "../ticketing/mapado/fixtures/portal-checy-mpd-card.html", import.meta.url,
+    ), "utf8");
+    const [source] = createDetourSyncSources(createMapadoPortalLoader({
+      fetchImpl: async () => new Response(page),
+    }));
+    const onDay = (day: string) => listExplorerEvents(
+      { when: "range", from: day, to: day }, { now: NOW, client },
+    );
+    await upsertMany(source.adapterId, [original], NOW, client);
+    expect((await onDay("2027-01-21")).totalCount).toBe(1);
+    const { events } = await source.checkSchedules!([original]);
+    await upsertMany(source.adapterId, events, new Date(+NOW + 1000), client);
+    expect((await onDay("2027-01-21")).totalCount).toBe(0);
+    const corrected = await onDay("2027-01-20");
+    expect(corrected.totalCount).toBe(1);
+    const card = mapDetourEventToEventItem(corrected.events[0]);
+    expect(card).toMatchObject({ date: "2027-01-20", time: "20h30" });
+    const detail = await getPublicEventSnapshot(original.id, {
+      loadRecord: (id) => getEventRecordById(id, client),
+    });
+    expect(detail).toMatchObject({ status: "ok", data: { startAt: card.startAt } });
+    const ics = buildEventCalendar(corrected.events[0], { now: NOW });
+    expect(ics).toContain("DTSTART:20270120T193000Z");
+    expect(ics).not.toContain("20270121");
   });
 
   it("corrige la plage historique Ingré à la sync, puis filtre et affiche les séances réelles", async () => {

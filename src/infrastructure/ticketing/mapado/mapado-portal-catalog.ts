@@ -1,3 +1,4 @@
+import { getParisCivil, isParisDateKey, toParisDateKey } from "@/domain/time/when-filter";
 import { normalizeMapadoMatchText } from "@/infrastructure/ticketing/mapado/mapado-title-normalize";
 
 export type MapadoCatalogEntry = {
@@ -9,6 +10,8 @@ export type MapadoCatalogEntry = {
   /** Jour calendaire YYYY-MM-DD (Europe/Paris / label FR portail). */
   day: string;
   dateLabel: string | null;
+  /** Preuve plus stricte que le jour utilisé pour les disponibilités. */
+  schedule: { startAt: string; venue: string; city: string | null } | null;
 };
 
 const MONTHS: Record<string, number> = {
@@ -59,12 +62,12 @@ export function parseMapadoPortalCatalog(
 
   const ignoredCatalogTitles = options?.ignoredCatalogTitles ?? [];
   const entries: MapadoCatalogEntry[] = [];
-  const seenPaths = new Set<string>();
+  const seenPaths = new Map<string, MapadoCatalogEntry>();
 
   for (const match of html.matchAll(EVENT_ANCHOR_RE)) {
     const path = match[1];
     const body = match[2] ?? "";
-    if (!path || seenPaths.has(path)) continue;
+    if (!path) continue;
 
     const idMatch = /^\/event\/(\d+)-/.exec(path);
     if (!idMatch) continue;
@@ -81,18 +84,65 @@ export function parseMapadoPortalCatalog(
     const title = extractCardTitle(body, ignoredCatalogTitles);
     if (!title) continue;
 
-    seenPaths.add(path);
-    entries.push({
+    const schedule = readSingleSchedule(body, day, dateLabel);
+    const previous = seenPaths.get(path);
+    if (previous) {
+      // Une carte peut être répétée en bas de page ou présenter une autre séance.
+      if (
+        previous.dateLabel !== dateLabel || previous.title !== title ||
+        !schedule || previous.schedule?.venue !== schedule.venue ||
+        (schedule.city && previous.schedule?.city !== schedule.city)
+      ) previous.schedule = null;
+      continue;
+    }
+    const entry = {
       path,
       eventUrl: new URL(path, portalUrl).toString(),
       ticketingId: idMatch[1]!,
       title,
       day,
       dateLabel,
-    });
+      schedule,
+    };
+    seenPaths.set(path, entry);
+    entries.push(entry);
   }
 
   return entries;
+}
+
+/** Exiger une carte mono-séance avec heure et lieu explicites.
+ * Une plage ou plusieurs heures ne doivent jamais devenir la première séance. */
+function readSingleSchedule(
+  body: string,
+  day: string,
+  label: string | null,
+): MapadoCatalogEntry["schedule"] {
+  if (!label || !isParisDateKey(day)) return null;
+  const match = /^(Dim|Lun|Mar|Mer|Jeu|Ven|Sam)\.\s+\d{1,2}\s+([a-zéûôà]+)\.?\s+\d{4}\s+à\s+(\d{1,2}):(\d{2})$/i.exec(label);
+  if (!match || !MONTHS[normalizeMapadoMatchText(match[2])]) return null;
+  const texts = [...body.matchAll(/>([^<>]+)</g)]
+    .map((m) => decodeHtmlEntities(m[1].trim()))
+    .filter(Boolean);
+  const index = texts.indexOf(label);
+  const venue = texts[index + 1];
+  if (index < 0 || !venue || texts.join(" ").match(/\d{1,2}[:h]\d{2}/g)?.length !== 1) return null;
+
+  const city = /\(([^()]+)\)/.exec(texts.slice(index + 2).join(""))?.[1] ?? null;
+
+  // Pour une représentation contemporaine à Paris, vérifier les deux offsets.
+  // Une heure inexistante ou double au changement d'heure reste indécidable.
+  const hour = match[3].padStart(2, "0");
+  const minute = match[4];
+  const starts = ["+01:00", "+02:00"]
+    .map((offset) => new Date(day + "T" + hour + ":" + minute + ":00" + offset))
+    .filter((date) => {
+      if (!Number.isFinite(+date) || toParisDateKey(date) !== day) return false;
+      const paris = getParisCivil(date);
+      return paris.hour === Number(hour) && paris.minute === Number(minute) &&
+        ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"][paris.weekday] === match[1];
+    });
+  return starts.length === 1 ? { startAt: starts[0].toISOString(), venue, city } : null;
 }
 
 export function parseFrenchPortalDay(
@@ -163,6 +213,7 @@ function extractCardTitle(
 
 function decodeHtmlEntities(value: string): string {
   return value
+    .replace(/&nbsp;|&#160;/g, " ")
     .replace(/&quot;/g, '"')
     .replace(/&#x27;/g, "'")
     .replace(/&#39;/g, "'")

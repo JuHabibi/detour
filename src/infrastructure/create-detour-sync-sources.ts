@@ -1,3 +1,7 @@
+import { MAPADO_CHECY_TENANT } from "./ticketing/mapado/mapado-config";
+import { createMapadoPortalLoader, type LoadMapadoPortal } from "./ticketing/mapado/mapado-portal-loader";
+import { reconcileMapadoSchedules } from "./ticketing/mapado/mapado-schedule";
+import { isMapadoTenantCandidate } from "./ticketing/mapado/mapado-tenant";
 import type { SyncSource } from "@/application/event-sync/sync-types";
 import { BouillonEventAdapter } from "@/infrastructure/sources/bouillon/bouillon.adapter";
 import { IngreAgendaEventAdapter } from "@/infrastructure/sources/ingre-agenda/ingre-agenda.adapter";
@@ -13,11 +17,22 @@ import { SaranEventAdapter } from "@/infrastructure/sources/saran/saran-event.ad
  * Ormes (`OrmesEventAdapter`) est conservé hors sync : ville-ormes.fr sert un
  * challenge anti-bot depuis Vercel. Réactivation = ré-ajouter l’entrée ici.
  */
-export function createDetourSyncSources(): SyncSource[] {
+export function createDetourSyncSources(
+  loadPortal: LoadMapadoPortal = createMapadoPortalLoader(),
+): SyncSource[] {
   return [
     {
       adapterId: "orleans",
       adapter: new OrleansEventAdapter(),
+      async checkSchedules(events) {
+        const tenant = MAPADO_CHECY_TENANT;
+        if (!events.some((event) => isMapadoTenantCandidate(tenant, event))) {
+          return { events, checks: [] };
+        }
+        const { catalog, error } = await loadPortal(tenant);
+        if (error) throw new Error(error);
+        return reconcileMapadoSchedules(events, tenant, catalog);
+      },
     },
     {
       adapterId: "saran",

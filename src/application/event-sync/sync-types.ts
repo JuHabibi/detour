@@ -1,10 +1,22 @@
+import type { DetourEvent } from "@/domain/events/event";
 import type { EventSource } from "@/application/ports/event-source";
 
 export const SYNC_LEASE_TTL_MS = 20 * 60 * 1000;
 
+export type ScheduleCheck = {
+  eventId: string;
+  sourceStart: string;
+  ticketingStart?: string;
+  reason: "corrected" | "ambiguous" | "unverified" | "inconsistent_schedule";
+};
+
 export type SyncSource = {
   adapterId: string;
   adapter: EventSource;
+  checkSchedules?: (events: DetourEvent[]) => Promise<{
+    events: DetourEvent[];
+    checks: ScheduleCheck[];
+  }>;
 };
 
 export type SyncErrorCode =
@@ -26,6 +38,7 @@ export type SyncResult =
       status: "success";
       fetchedCount: number;
       deactivatedCount: number;
+      scheduleChecks?: ScheduleCheck[] | "unavailable";
       /**
        * Actifs PG avant ce sync (même adapter).
        * Si `fetchedCount < previousActiveCount` : baisse de volume (cas A ou C) —
@@ -44,9 +57,7 @@ export type SyncResult =
       errorCode: SyncErrorCode;
     };
 
-export type SyncEventSourceParams = {
-  adapterId: string;
-  adapter: EventSource;
+export type SyncEventSourceParams = SyncSource & {
   from: Date;
   to: Date;
   /** Horloge injectable — défaut `() => new Date()`. */

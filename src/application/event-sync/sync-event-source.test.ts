@@ -91,6 +91,37 @@ describe("syncEventSource", () => {
     deactivateNotSeenSince.mockResolvedValue(0);
   });
 
+  it("vérifie avant la transaction et publie le diagnostic uniquement après le commit", async () => {
+    const original = eventStub("concert");
+    const startAt = "2026-09-11T18:00:00.000Z";
+    const events = [{ ...original, startAt }];
+    const checks = [{ eventId: original.id, sourceStart: original.startAt, ticketingStart: startAt, reason: "corrected" as const }];
+    const options = {
+      adapterId: "test", adapter: mockAdapter(async () => [original]), from, to, now,
+      checkSchedules: vi.fn(async () => ({ events, checks })),
+    };
+    expect(await syncEventSource(options)).toMatchObject({ status: "success", scheduleChecks: checks });
+    expect(options.checkSchedules).toHaveBeenCalledBefore(connect);
+    expect(upsertMany.mock.calls[0][1]).toEqual(events);
+    markSuccess.mockResolvedValueOnce(false);
+    expect(await syncEventSource(options)).toEqual({
+      adapterId: "test", status: "error", errorCode: "transaction_failed",
+    });
+  });
+
+  it("conserve le lot intégral en cas d'indisponibilité ou de perte de lignes", async () => {
+    const events = [eventStub("concert")];
+    const adapter = mockAdapter(async () => events);
+    for (const checkSchedules of [
+      async () => { throw new Error("portal offline"); },
+      async () => ({ events: [], checks: [] }),
+    ]) {
+      const result = await syncEventSource({ adapterId: "test", adapter, from, to, now, checkSchedules });
+      expect(result).toMatchObject({ status: "success", scheduleChecks: "unavailable" });
+      expect(upsertMany.mock.lastCall?.[1]).toEqual(events);
+    }
+  });
+
   it("SUCCESS : ordre ensure → acquire → fetch → count → tx → commit", async () => {
     const events = [eventStub("e1"), eventStub("e2")];
     const adapter = mockAdapter(async () => events);

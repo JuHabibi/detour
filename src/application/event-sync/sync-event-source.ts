@@ -14,6 +14,7 @@ import {
 import {
   SYNC_ERROR_MESSAGE_SAFE,
   SYNC_LEASE_TTL_MS,
+  type ScheduleCheck,
   type SyncErrorCode,
   type SyncEventSourceParams,
   type SyncResult,
@@ -87,7 +88,7 @@ export async function syncEventSource(
     }
     leaseAcquired = true;
 
-    let fetchedEvents;
+    let fetchedEvents: Awaited<ReturnType<typeof adapter.fetchUpcomingEvents>>;
     try {
       fetchedEvents = await adapter.fetchUpcomingEvents({ from, to });
     } catch {
@@ -118,6 +119,23 @@ export async function syncEventSource(
         errorCode: "empty_corpus",
       });
       return errorResult(adapterId, "empty_corpus");
+    }
+
+    // Vérification externe facultative, sur le lot complet et hors transaction.
+    // Ne jamais perdre une ligne source si la billetterie est indisponible.
+    let scheduleChecks: ScheduleCheck[] | "unavailable" | undefined;
+    if (params.checkSchedules) {
+      try {
+        const checked = await params.checkSchedules(fetchedEvents);
+        if (checked.events.length !== fetchedEvents.length ||
+            checked.events.some((event, i) => event.id !== fetchedEvents[i].id)) {
+          throw new Error("schedule check changed source identities");
+        }
+        fetchedEvents = checked.events;
+        scheduleChecks = checked.checks;
+      } catch {
+        scheduleChecks = "unavailable";
+      }
     }
 
     const syncMarker = getNow();
@@ -168,6 +186,7 @@ export async function syncEventSource(
           fetchedCount: fetchedEvents.length,
           deactivatedCount,
           previousActiveCount,
+          ...(scheduleChecks && { scheduleChecks }),
         };
       } catch {
         try {
