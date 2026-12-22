@@ -1,5 +1,6 @@
 import type { DetourEvent } from "@/domain/events/event";
 import type { OrleansRawEvent } from "./orleans-event.types";
+import { applyVerifiedSchedule } from "./verified-schedule";
 import { parseOrleansOccurrences } from "./orleans-occurrences";
 import { resolveSourceDescription } from "../shared/source-description";
 
@@ -10,7 +11,7 @@ export function mapOrleansEventToDetourEvent(
     return null;
   }
 
-  return {
+  return applyVerifiedSchedule({
     id: `openagenda:${rawEvent.uid}`,
     title: rawEvent.title_fr.trim(),
     description: resolveSourceDescription(rawEvent.description_fr, rawEvent.longdescription_fr),
@@ -28,7 +29,7 @@ export function mapOrleansEventToDetourEvent(
     source: emptyToNull(rawEvent.originagenda_title),
     sourceUrl: emptyToNull(rawEvent.canonicalurl),
     registrationUrl: extractRegistrationUrl(rawEvent.registration),
-  };
+  });
 }
 
 function emptyToNull(value: string | null | undefined): string | null {

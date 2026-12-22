@@ -38,6 +38,7 @@ import { buildEventCalendar } from "@/domain/calendar/build-event-calendar";
 import { selectEventInWindow } from "@/domain/events/event-schedule";
 import { mapDetourEventToEventItem } from "@/application/map-detour-event-to-ui";
 import type { DetourEvent, EventOccurrence } from "@/domain/events/event";
+import { applyVerifiedSchedule } from "@/infrastructure/sources/orleans/verified-schedule";
 import { parseIngreAgendaDetail } from "@/infrastructure/sources/ingre-agenda/ingre-agenda.detail-parser";
 import { mapIngreAgendaDetailToDetourEvent } from "@/infrastructure/sources/ingre-agenda/ingre-agenda.mapper";
 
@@ -138,6 +139,33 @@ describe("séances — contrat de lecture bout en bout PostgreSQL", () => {
     await db.exec(
       "UPDATE events SET last_seen_at = '2026-11-13T12:01:00Z' WHERE id = 'stale'; UPDATE events SET is_active = false WHERE id = 'inactive'",
     );
+  });
+
+  it("remplace la date erronée de Chécy dans Explorer, la fiche et l’export dès la resynchronisation", async () => {
+    const slot = {
+      startAt: "2027-05-28T18:30:00.000Z",
+      endAt: "2027-05-28T20:30:00.000Z",
+      allDay: false,
+    };
+    const original = { ...event("openagenda:5936382", [slot]), ...slot };
+    const onDay = (day: string) => listExplorerEvents(
+      { when: "range", from: day, to: day }, { now: NOW, client },
+    );
+    await upsertMany("orleans", [original], NOW, client);
+    expect((await onDay("2027-05-28")).totalCount).toBe(1);
+    await upsertMany("orleans", [applyVerifiedSchedule(original)], new Date(+NOW + 1000), client);
+    expect((await onDay("2027-05-28")).totalCount).toBe(0);
+    const page = await onDay("2027-05-27");
+    expect(page.totalCount).toBe(1);
+    const card = mapDetourEventToEventItem(page.events[0]);
+    expect(card).toMatchObject({ date: "2027-05-27", time: "20h30" });
+    const detail = await getPublicEventSnapshot(original.id, {
+      loadRecord: (id) => getEventRecordById(id, client),
+    });
+    expect(detail).toMatchObject({ status: "ok", data: { startAt: card.startAt } });
+    const ics = buildEventCalendar(page.events[0], { now: NOW });
+    expect(ics).toContain("DTSTART:20270527T183000Z");
+    expect(ics).not.toContain("20270528");
   });
 
   it("corrige la plage historique Ingré à la sync, puis filtre et affiche les séances réelles", async () => {
