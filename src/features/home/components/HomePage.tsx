@@ -185,6 +185,7 @@ export function HomePage({
       </main>
       {actions.detail ? (
         <EventDetailModal
+          canExportCalendar={actions.canExportCalendar}
           event={actions.detail.event}
           surface={actions.detail.surface}
           onClose={actions.closeEventDetail}

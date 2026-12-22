@@ -124,6 +124,7 @@ export function ExplorerPage({ explorer, initialFilters }: ExplorerPageProps) {
       </main>
       {actions.detail ? (
         <EventDetailModal
+          canExportCalendar={actions.canExportCalendar}
           event={actions.detail.event}
           surface={actions.detail.surface}
           onClose={actions.closeEventDetail}

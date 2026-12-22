@@ -20,12 +20,14 @@ import { EventPracticalInfo } from "@/components/event/EventPracticalInfo";
 
 type EventPublicViewProps = {
   item: EventItem;
+  canExportCalendar?: boolean | null;
   isEnded: boolean;
   favoriteActions?: ReactNode;
 };
 
 export function EventPublicView({
   item,
+  canExportCalendar,
   isEnded,
   favoriteActions,
 }: EventPublicViewProps) {
@@ -110,7 +112,7 @@ export function EventPublicView({
         ) : null}
       </div>
 
-      <EventSchedule event={item} />
+      {!isEnded ? <EventSchedule canExportCalendar={canExportCalendar} event={item} /> : null}
 
       <EventPracticalInfo
         priceLabel={priceLabel}

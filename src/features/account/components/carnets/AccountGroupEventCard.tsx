@@ -4,7 +4,8 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import { resolveCategoryBadgeLabel } from "@/application/map-detour-event-to-ui";
 import type { EventItem } from "@/data/types";
-import { eventCalendarPath, hasCalendarDates } from "@/domain/calendar/build-event-calendar";
+import { remainingSessions, SessionPicker } from "@/components/event/EventSchedule";
+import { eventCalendarPath } from "@/domain/calendar/build-event-calendar";
 import { resolveCategoryBadgeTone } from "@/components/event/category-badge-style";
 import { cn } from "@/lib/cn";
 
@@ -23,6 +24,7 @@ export function AccountGroupEventCard({
   onToggleSelect,
   onRemove,
 }: AccountGroupEventCardProps) {
+  const sessions = remainingSessions(event);
   const whenLabel = event.time
     ? `${event.dateLabel} · ${event.time}`
     : event.dateLabel;
@@ -31,6 +33,7 @@ export function AccountGroupEventCard({
     [event.venue?.trim(), event.city?.trim()].filter(Boolean).join(" · ") ||
     null;
 
+  const directExport = !sessions || sessions.length === 1;
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -124,7 +127,7 @@ export function AccountGroupEventCard({
             {categoryLabel}
           </span>
 
-          {!selectionMode ? (
+          {!selectionMode && (directExport || onRemove) ? (
             <div className="relative -mr-1 shrink-0" ref={menuRef}>
               <button
                 type="button"
@@ -145,9 +148,9 @@ export function AccountGroupEventCard({
                   role="menu"
                   className="absolute right-0 z-20 mt-1 min-w-[12.5rem] border border-line bg-foam py-1 shadow-sm"
                 >
-                  {hasCalendarDates(event) ? <a
+                  {directExport ? <a
                     role="menuitem"
-                    href={eventCalendarPath(event.id)}
+                    href={eventCalendarPath(event.id, sessions?.[0])}
                     className="block w-full px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.1em] text-ink transition-colors hover:bg-paper"
                     onClick={() => setMenuOpen(false)}
                   >
@@ -182,6 +185,9 @@ export function AccountGroupEventCard({
           <p className="mt-0.5 line-clamp-1 text-[13px] text-cream-dim">
             {place}
           </p>
+        ) : null}
+        {!selectionMode && sessions && sessions.length > 1 ? (
+          <SessionPicker event={event} sessions={sessions} compact canExportCalendar />
         ) : null}
       </div>
     </article>

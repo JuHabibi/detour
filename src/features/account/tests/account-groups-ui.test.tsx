@@ -419,6 +419,36 @@ describe("AccountGroupEventCard", () => {
   });
 });
 
+describe("Agenda depuis les favoris et les carnets", () => {
+  const event = eventItem({
+    id: "concert",
+    title: "Concert",
+    occurrences: [
+      { startAt: "2099-04-04T18:00:00Z", endAt: "2099-04-04T20:00:00Z", allDay: false },
+      { startAt: "2099-04-05T18:00:00Z", endAt: "2099-04-05T20:00:00Z", allDay: false },
+    ],
+  });
+
+  it("propose le choix individuel et garde l’export complet explicite", () => {
+    for (const card of [<AccountFavoriteCard key="f" event={event} />, <AccountGroupEventCard key="c" event={event} />]) {
+      const html = renderToStaticMarkup(card);
+      expect(html).toContain("Choisir une séance");
+      expect(html.match(/type="radio"/g)).toHaveLength(2);
+      expect(html).toContain("Ajouter toutes les séances à venir");
+    }
+  });
+
+  it("masque les choix individuels en mode sélection ou lorsque l’agenda est désactivé", () => {
+    for (const card of [
+      <AccountFavoriteCard key="f" event={event} selectionMode />,
+      <AccountFavoriteCard key="h" event={event} showAgendaLink={false} />,
+      <AccountGroupEventCard key="c" event={event} selectionMode />,
+    ]) {
+      expect(renderToStaticMarkup(card)).not.toContain("/calendar");
+    }
+  });
+});
+
 describe("AccountFavoriteCard", () => {
   it("mode normal : lien ICS agenda + actions secondaires inline", () => {
     const html = renderToStaticMarkup(
