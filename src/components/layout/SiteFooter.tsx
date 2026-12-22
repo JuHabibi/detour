@@ -1,9 +1,9 @@
+import { DetourLogo } from "@/components/layout/DetourLogo";
 import Link from "next/link";
 import {
   CONFIDENTIALITE_PATH,
   MENTIONS_LEGALES_PATH,
 } from "@/config/legal";
-import { SITE_NAME } from "@/config/seo";
 import { publicWeekendPath } from "@/config/public-weekend-path";
 
 const footerLinkClass =
@@ -17,13 +17,10 @@ export function SiteFooter() {
   const weekendHref = publicWeekendPath();
 
   return (
-    <footer className="border-t border-line px-5 py-12 md:px-8 md:py-14 lg:px-12 2xl:px-14 min-[1920px]:px-16">
-      <div className="mx-auto grid max-w-[var(--detour-shell-max)] gap-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-12">
+    <footer className="border-t border-line py-12 md:py-14">
+      <div className="detour-shell grid gap-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-12">
         <div className="max-w-md space-y-3">
-          <p className="font-display text-4xl tracking-tight">
-            {SITE_NAME}
-            <span className="text-coral">.</span>
-          </p>
+          <DetourLogo />
           <p className="text-sm leading-6 text-sand">
             Radar culturel local autour d’Orléans, pour repérer ce qui mérite
             votre attention, pas pour tout lister.

@@ -30,7 +30,7 @@ export function HomeAccountTable() {
       aria-labelledby="home-account-table-title"
       className="relative z-[1] scroll-mt-20 overflow-visible border-t border-line bg-paper"
     >
-      <div className="mx-auto max-w-[var(--detour-shell-max)] px-5 py-7 md:px-8 md:pb-8 md:pt-0 lg:px-12 lg:pb-9 2xl:px-14">
+      <div className="detour-shell py-7 md:pb-8 md:pt-0 lg:pb-9">
         <div className="flex flex-col gap-5 md:flex-row md:items-start md:gap-6 lg:gap-8">
           <div className="relative z-[2] min-w-0 md:max-w-[28rem] md:shrink-0 md:pt-6 lg:max-w-[30rem] lg:pt-12">
             <p className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.2em] text-sand">

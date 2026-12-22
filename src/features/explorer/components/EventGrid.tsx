@@ -32,9 +32,6 @@ type EventGridProps = {
 const DEFAULT_EMPTY_MESSAGE =
   "Aucune sortie pour ces filtres. Essayez une autre période, ville ou catégorie.";
 
-const SHELL =
-  "mx-auto max-w-[var(--detour-shell-max)] px-5 md:px-10 lg:px-16 2xl:px-20 min-[1920px]:px-24";
-
 function DayHeading({ day }: { day: ExplorerDay }) {
   const { date } = day;
   return (
@@ -121,7 +118,7 @@ export function EventGrid({
   return (
     <div id="explorer" className="scroll-mt-20">
       <header
-        className={`${SHELL} flex items-center justify-between gap-2 pb-1.5 pt-6.5 md:pb-2.5 md:pt-10.5`}
+        className="detour-shell flex items-center justify-between gap-2 pb-1.5 pt-6.5 md:pb-2.5 md:pt-10.5"
       >
         <div className="min-w-0">
           <h1 className="text-balance font-display text-[clamp(1.75rem,8.4vw,2.25rem)] font-medium leading-[1.08] tracking-[-0.048em] md:text-[clamp(2.75rem,3.8vw,3.5rem)]">
@@ -177,14 +174,14 @@ export function EventGrid({
           aria-label="Filtres d’exploration"
           className="sticky top-[var(--detour-header-height,3.25rem)] z-30 border-b border-line bg-paper/95 backdrop-blur-sm"
         >
-          <div className={`${SHELL} pb-4.5 pt-3.5 md:pb-6.5 md:pt-4`}>
+          <div className="detour-shell pb-4.5 pt-3.5 md:pb-6.5 md:pt-4">
             {toolbar}
           </div>
         </section>
       ) : null}
 
       <section className="detour-decor detour-decor--explorer relative overflow-x-clip bg-foam">
-        <div className={`relative z-[1] ${SHELL} pb-2 pt-6 md:pt-9`}>
+        <div className="relative z-[1] detour-shell pb-2 pt-6 md:pt-9">
           {events.length === 0 ? (
             !pending &&
             !failed && (

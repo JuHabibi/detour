@@ -59,7 +59,6 @@ export function ExplorerPage({ explorer, initialFilters }: ExplorerPageProps) {
   return (
     <div id="top" className="min-h-screen bg-paper">
       <Header
-        explorerActive
         homeHref="/"
         favoriteCount={personal.favorites.size}
         user={headerUser}
@@ -76,8 +75,8 @@ export function ExplorerPage({ explorer, initialFilters }: ExplorerPageProps) {
         actions.removeError ||
         personal.favoritesError ||
         personal.carnetsError ? (
-          <div className="border-b border-line px-5 py-3 md:px-8 lg:px-12 2xl:px-14 min-[1920px]:px-16">
-            <div className="mx-auto flex max-w-[var(--detour-shell-max)] flex-col gap-2">
+          <div className="border-b border-line py-3">
+            <div className="detour-shell flex flex-col gap-2">
               {actions.favoriteError || actions.removeError ? (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-sm text-coral" role="alert">

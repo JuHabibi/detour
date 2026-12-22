@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import { usePathname } from "next/navigation";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -9,6 +10,7 @@ import { HeaderAccountMenu } from "@/components/layout/HeaderAccountMenu";
 import { userInitials } from "@/components/layout/user-initials";
 
 vi.mock("next/navigation", () => ({
+  usePathname: vi.fn(() => "/"),
   useRouter: () => ({
     push: vi.fn(),
     refresh: vi.fn(),
@@ -33,7 +35,7 @@ describe("Header — visiteur", () => {
     const html = renderToStaticMarkup(
       createElement(Header, { favoriteCount: 0 }),
     );
-    expect(html).not.toContain('aria-current="page"');
+    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*>Radar<\/a>/);
     expect(html).toContain(">Radar<");
     expect(html).toContain('href="/"');
     expect(html).toContain("Explorer");
@@ -56,16 +58,21 @@ describe("Header — visiteur", () => {
     expect(html).not.toContain("Mon parcours culturel");
   });
 
-  it("logo depuis Explorer pointe vers la Home", () => {
+  it("garde le même logo et le même cadre entre Radar et Explorer", () => {
+    const home = renderToStaticMarkup(createElement(Header, { favoriteCount: 0 }));
+    vi.mocked(usePathname).mockReturnValueOnce("/explorer");
     const html = renderToStaticMarkup(
       createElement(Header, {
         favoriteCount: 0,
         homeHref: "/",
-        explorerActive: true,
       }),
     );
     expect(html).toContain('href="/"');
     expect(html).not.toContain('href="#top"');
+    const beforeNav = (markup: string) =>
+      markup.split("<nav")[0].replace('href="#top"', 'href="/"');
+    expect(beforeNav(html)).toContain("Détour");
+    expect(beforeNav(html)).toBe(beforeNav(home));
     expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*>Explorer<\/a>/);
   });
 });

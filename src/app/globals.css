@@ -41,18 +41,39 @@
  */
 :root {
   --detour-shell-max: 1440px;
+  --detour-gutter: 1.25rem;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --detour-gutter: 2.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --detour-gutter: 4rem;
+  }
 }
 
 @media (min-width: 1536px) {
   :root {
     --detour-shell-max: 1520px;
+    --detour-gutter: 5rem;
   }
 }
 
 @media (min-width: 1920px) {
   :root {
     --detour-shell-max: 1600px;
+    --detour-gutter: 6rem;
   }
+}
+
+.detour-shell {
+  max-width: var(--detour-shell-max);
+  margin-inline: auto;
+  padding-inline: var(--detour-gutter);
 }
 
 html {
