@@ -1,3 +1,4 @@
+import { createMapadoPortalLoader } from "@/infrastructure/ticketing/mapado/mapado-portal-loader";
 import { runDetourAvailabilityEnrichment } from "@/application/availability/run-detour-availability-enrichment";
 import { loadSyncFreshness } from "@/application/event-sync/load-sync-freshness";
 import { runDetourEventSync } from "@/application/event-sync/run-detour-event-sync";
@@ -17,13 +18,14 @@ import { invalidatePublicWeekendCache } from "@/infrastructure/next-public-weeke
  */
 export async function buildEventSyncResponse(): Promise<Response> {
   try {
-    const results = await runDetourEventSync();
+    const loadPortal = createMapadoPortalLoader();
+    const results = await runDetourEventSync({ loadPortal });
     const summary = summarizeSyncRun(results);
 
     let availability: unknown = null;
     let availabilityError: string | null = null;
     try {
-      availability = await runDetourAvailabilityEnrichment();
+      availability = await runDetourAvailabilityEnrichment({ loadPortal });
     } catch (error) {
       availabilityError =
         error instanceof Error
