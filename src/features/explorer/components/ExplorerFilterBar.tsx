@@ -78,7 +78,7 @@ function useIsCompactViewport() {
 /** Largeurs adaptées au contenu (indépendantes de la largeur du déclencheur). */
 function preferredPanelWidth(panel: PanelId): number {
   const max = Math.max(240, window.innerWidth - VIEWPORT_PAD * 2);
-  if (panel === "when") return Math.min(400, max);
+  if (panel === "when") return Math.min(512, max);
   if (panel === "where") return Math.min(280, max);
   return Math.min(320, max);
 }
@@ -120,7 +120,7 @@ function FilterTrigger({
       onClick={onClick}
       aria-label={`${label} ${value}`}
       className={cn(
-        "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 px-1 py-1.5 text-left transition-colors md:justify-start md:gap-2 md:px-2 lg:gap-3 lg:px-5",
+        "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 px-1 py-1.5 text-left transition-colors md:min-h-13.5 md:justify-start md:gap-2 md:px-2 lg:gap-3 lg:px-5",
         "focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2",
         open
           ? "bg-ink text-foam"
@@ -421,7 +421,7 @@ function MobileFilterSheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="absolute inset-x-0 bottom-0 max-h-[min(85vh,36rem)] overflow-y-auto border-t border-line bg-paper px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_40px_rgb(17_17_17/16%)]"
+        className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto border-t border-line bg-paper px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_40px_rgb(17_17_17/16%)]"
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-sand">
@@ -704,7 +704,7 @@ export function ExplorerFilterBar({
           value={searchInput}
           onChange={(event) => onSearchInputChange(event.target.value)}
           placeholder="Événement, lieu…"
-          className="h-full min-h-11 w-full min-w-0 bg-transparent py-0 pl-10 pr-3.5 text-base text-ink placeholder:text-[13px] placeholder:text-sand focus:outline-2 focus:-outline-offset-2 md:text-sm"
+          className="h-full min-h-11 w-full min-w-0 bg-transparent py-0 pl-10 pr-3.5 text-base text-ink placeholder:text-[13px] placeholder:text-sand focus:outline-2 focus:-outline-offset-2 md:min-h-13.5 md:text-sm"
         />
       </label>
 

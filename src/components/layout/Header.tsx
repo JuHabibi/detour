@@ -30,6 +30,7 @@ export type { HeaderAccountUser };
 
 type HeaderProps = {
   favoriteCount: number;
+  explorerActive?: boolean;
   /** Lien logo — `#top` sur la home, `/` ailleurs. */
   homeHref?: string;
   /**
@@ -56,6 +57,7 @@ const navLinkClass =
 export function Header({
   favoriteCount,
   homeHref = "#top",
+  explorerActive = false,
   user = null,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -114,12 +116,27 @@ export function Header({
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 bg-paper/95 backdrop-blur-sm"
+      className={cn(
+        "sticky top-0 z-40 bg-paper/95 backdrop-blur-sm",
+        explorerActive && "shadow-[0_1px_0_rgb(30_25_15/13%)]",
+      )}
     >
-      <div className="mx-auto flex max-w-[var(--detour-shell-max)] items-center justify-between gap-2 px-4 py-2 sm:gap-5 sm:px-5 md:gap-3 md:px-8 md:py-2.5 lg:gap-4 lg:px-12 2xl:px-14 min-[1920px]:px-16">
+      <div
+        className={cn(
+          "mx-auto flex max-w-[var(--detour-shell-max)] items-center justify-between gap-2 sm:gap-5 md:gap-3 lg:gap-4",
+          explorerActive
+            ? "px-5 py-3 md:px-10 md:py-4.5 lg:px-16 2xl:px-20 min-[1920px]:px-24"
+            : "px-4 py-2 sm:px-5 md:px-8 md:py-2.5 lg:px-12 2xl:px-14 min-[1920px]:px-16",
+        )}
+      >
         <Link
           href={homeHref}
-          className="font-display text-[1.85rem] leading-none tracking-tight 2xl:text-[2rem]"
+          className={cn(
+            "font-display leading-none",
+            explorerActive
+              ? "translate-y-[0.085em] text-[2.25rem] font-normal tracking-[-0.045em] md:text-[2.75rem]"
+              : "text-[1.85rem] tracking-tight 2xl:text-[2rem]",
+          )}
         >
           Détour
           <span className="text-coral" aria-hidden="true">
@@ -131,12 +148,23 @@ export function Header({
           {/* Desktop : Radar · Explorer · (+ carnets / parcours si connecté) */}
           <nav
             aria-label="Sections"
-            className="hidden items-center gap-3 text-[11px] font-medium uppercase tracking-[0.12em] text-ink md:flex lg:gap-5 lg:text-[12px] lg:tracking-[0.14em]"
+            className={cn(
+              "hidden items-center gap-3 text-[11px] font-medium uppercase tracking-[0.12em] text-ink md:flex lg:text-[12px] lg:tracking-[0.14em]",
+              explorerActive ? "lg:mr-2.5 lg:gap-7.5" : "lg:gap-5",
+            )}
           >
             <Link href="/" className={navLinkClass}>
               Radar
             </Link>
-            <Link href="/explorer" className={navLinkClass}>
+            <Link
+              href="/explorer"
+              aria-current={explorerActive ? "page" : undefined}
+              className={cn(
+                navLinkClass,
+                explorerActive &&
+                  "relative font-semibold after:absolute after:inset-x-0 after:-bottom-1.5 after:h-[3px] after:-rotate-1 after:bg-coral",
+              )}
+            >
               Explorer
             </Link>
             {isAuthenticated ? (
@@ -218,6 +246,7 @@ export function Header({
             <li>
               <Link
                 href="/explorer"
+                aria-current={explorerActive ? "page" : undefined}
                 className={cn("block py-2.5", navLinkClass)}
                 onClick={closeMenu}
               >

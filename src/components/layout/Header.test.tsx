@@ -33,6 +33,7 @@ describe("Header — visiteur", () => {
     const html = renderToStaticMarkup(
       createElement(Header, { favoriteCount: 0 }),
     );
+    expect(html).not.toContain('aria-current="page"');
     expect(html).toContain(">Radar<");
     expect(html).toContain('href="/"');
     expect(html).toContain("Explorer");
@@ -60,10 +61,12 @@ describe("Header — visiteur", () => {
       createElement(Header, {
         favoriteCount: 0,
         homeHref: "/",
+        explorerActive: true,
       }),
     );
     expect(html).toContain('href="/"');
     expect(html).not.toContain('href="#top"');
+    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*>Explorer<\/a>/);
   });
 });
 

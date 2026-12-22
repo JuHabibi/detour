@@ -101,14 +101,14 @@ export function ExplorerWhenPanel({
   }
 
   return (
-    <div className="flex w-full flex-col gap-3">
+    <div className="grid w-full gap-3 md:grid-cols-[10rem_1fr] md:gap-4">
       <div
         role="group"
         aria-label="Raccourcis de période"
-        className="grid grid-cols-2 gap-1.5"
+        className="grid grid-cols-2 content-start gap-1 md:grid-cols-1 md:border-r md:border-line md:pr-3"
       >
         {EXPLORER_PERIOD_PRESETS.map((option, index) => {
-          const active = when === option.id;
+          const active = !draft?.from && when === option.id;
           return (
             <button
               key={option.id}
@@ -117,10 +117,10 @@ export function ExplorerWhenPanel({
               aria-pressed={active}
               onClick={() => onPresetChange(option.id)}
               className={cn(
-                "inline-flex min-h-10 items-center justify-center border px-2.5 text-center text-[12px] font-medium tracking-[0.02em] transition-colors",
+                "min-h-10 px-2 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2",
                 active
-                  ? "border-ink bg-ink text-foam"
-                  : "border-line bg-foam text-ink hover:border-ink/40",
+                  ? "bg-mint-soft/70 font-medium text-ink"
+                  : "text-cream-dim hover:bg-ink/5",
               )}
             >
               {option.label}
@@ -129,29 +129,29 @@ export function ExplorerWhenPanel({
         })}
       </div>
 
-      <div className="border-t border-line pt-3">
-        <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-sand">
-          Ou choisir des dates
-        </p>
+      <div className="min-w-0 border-t border-line pt-2 md:border-0 md:pt-0">
         <DayPicker
           mode="range"
+          navLayout="around"
+          aria-label="Choisir un jour ou une période"
           locale={fr}
           weekStartsOn={1}
           selected={draft}
           onSelect={setDraft}
+          today={todayDate}
           disabled={{ before: todayDate }}
           defaultMonth={draft?.from ?? todayDate}
-          className="rdp-detour rdp-detour--fill"
+          className="rdp-detour"
         />
         {draftError ? (
           <p className="mt-2 text-sm text-coral" role="alert">
             {draftError}
           </p>
         ) : null}
-        <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="mt-2 flex items-center justify-between gap-3 border-t border-line pt-3">
           <button
             type="button"
-            className="text-[12px] font-medium text-sand underline decoration-line underline-offset-4 hover:text-ink"
+            className="min-h-10 text-xs text-sand underline decoration-line underline-offset-4 hover:text-ink"
             onClick={() => {
               setDraft(undefined);
               setDraftError(null);
@@ -161,7 +161,7 @@ export function ExplorerWhenPanel({
           </button>
           <button
             type="button"
-            className="inline-flex min-h-10 items-center bg-mint px-4 text-[12px] font-medium uppercase tracking-[0.1em] text-ink transition-colors hover:bg-ink hover:text-foam"
+            className="inline-flex min-h-10 items-center bg-mint px-4 text-xs font-medium text-ink transition-colors hover:bg-ink hover:text-foam"
             onClick={handleApply}
           >
             Voir les sorties

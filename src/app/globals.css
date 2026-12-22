@@ -201,53 +201,82 @@ body {
   max-width: none;
 }
 
-/* react-day-picker — tokens Détour (sans identité marketplace) */
-.rdp-detour {
+/* Le trait suit chaque ligne, y compris les périodes longues sur mobile. */
+.explorer-period {
+  box-decoration-break: clone;
+  background: linear-gradient(-1deg, transparent 12%, #b9deca 13% 25%, transparent 26%);
+}
+
+/* Spécificité supérieure à .rdp-root, quel que soit l’ordre des feuilles Next. */
+.rdp-root.rdp-detour {
   --rdp-accent-color: var(--color-ink);
-  --rdp-accent-background-color: var(--color-mint);
-  --rdp-today-color: var(--color-coral);
-  --rdp-range_start-date-background-color: var(--color-ink);
-  --rdp-range_end-date-background-color: var(--color-ink);
+  --rdp-today-color: var(--color-ink);
   --rdp-range_middle-background-color: var(--color-mint-soft);
-  --rdp-day_button-border-radius: 0;
-  --rdp-day-height: 2.25rem;
-  --rdp-day-width: 2.25rem;
-  font-family: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
-  color: var(--color-ink);
-}
-
-/* Calendrier Explorer : 7 colonnes régulières sur toute la largeur du panneau */
-.rdp-detour--fill {
-  width: 100%;
-  --rdp-day-height: 2.4rem;
-  --rdp-day_button-height: 2.25rem;
+  --rdp-range_start-date-background-color: transparent;
+  --rdp-range_end-date-background-color: transparent;
+  --rdp-selected-border: none;
+  --rdp-day_button-border: none;
+  --rdp-day-height: 2.5rem;
+  --rdp-day-width: calc(100% / 7);
+  --rdp-day_button-height: var(--rdp-day-height);
   --rdp-day_button-width: 100%;
+  --rdp-nav-height: 2.5rem;
+  --rdp-nav_button-width: 2.5rem;
+  --rdp-weekday-padding: 0.25rem 0;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.rdp-detour--fill .rdp-months {
+.rdp-detour .rdp-months {
   max-width: none;
-  width: 100%;
 }
 
-.rdp-detour--fill .rdp-month,
-.rdp-detour--fill .rdp-month_grid {
+.rdp-detour .rdp-month,
+.rdp-detour .rdp-month_grid {
   width: 100%;
-}
-
-.rdp-detour--fill .rdp-month_grid {
   table-layout: fixed;
 }
 
-.rdp-detour--fill .rdp-weekday,
-.rdp-detour--fill .rdp-day {
-  width: 14.2857%;
-  height: var(--rdp-day-height);
+.rdp-detour .rdp-month_caption {
+  font: 500 1.375rem/1 var(--font-newsreader), Georgia, serif;
+  letter-spacing: -0.035em;
 }
 
-.rdp-detour--fill .rdp-day_button {
-  width: 100%;
-  height: var(--rdp-day_button-height);
-  margin-inline: auto;
+.rdp-detour .rdp-caption_label {
+  padding-top: 0.2em;
+}
+
+.rdp-detour .rdp-chevron {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Le repère reste fin sans réduire la surface cliquable du jour. */
+.rdp-detour .rdp-range_middle {
+  background: linear-gradient(var(--color-mint-soft) 0 100%);
+}
+
+.rdp-detour .rdp-selected {
+  background-size: 100% 1.875rem;
+  background-repeat: no-repeat;
+  background-position: center;
+  font-size: inherit;
+  font-weight: 500;
+}
+
+.rdp-detour :is(.rdp-range_start, .rdp-range_end) .rdp-day_button {
+  background-image: radial-gradient(circle, var(--color-ink) 0.96rem, transparent 1rem);
+}
+
+.rdp-detour .rdp-today .rdp-day_button {
+  text-decoration: underline var(--color-coral) 2px;
+  text-underline-offset: 0.3em;
+}
+
+.rdp-detour .rdp-day_button:enabled:hover,
+.rdp-detour .rdp-day_button:focus-visible {
+  outline: 1px solid var(--color-ink);
+  outline-offset: -2px;
 }
 
 /* Radar — collage haut droit, derrière le contenu (z-0) */

@@ -120,67 +120,71 @@ export function EventGrid({
 
   return (
     <div id="explorer" className="scroll-mt-20">
+      <header
+        className={`${SHELL} flex items-center justify-between gap-2 pb-1.5 pt-6.5 md:pb-2.5 md:pt-10.5`}
+      >
+        <div className="min-w-0">
+          <h1 className="text-balance font-display text-[clamp(1.75rem,8.4vw,2.25rem)] font-medium leading-[1.08] tracking-[-0.048em] md:text-[clamp(2.75rem,3.8vw,3.5rem)]">
+            <span className="explorer-period">{resultTitle}</span>
+            <span className="text-coral" aria-hidden>
+              .
+            </span>
+          </h1>
+          <p
+            className="mt-2 text-xs leading-snug text-sand md:text-[15px]"
+            aria-live="polite"
+          >
+            {pending || failed ? null : (
+              <span className="font-medium text-ink">
+                {total} sortie{total > 1 ? "s" : ""}{" "}
+              </span>
+            )}
+            {place}
+          </p>
+        </div>
+        <div
+          className="flex shrink-0 border border-ink/20 bg-foam"
+          role="group"
+          aria-label="Affichage"
+        >
+          {[
+            { label: "Grille", Icon: LayoutGrid, list: false },
+            { label: "Par date", Icon: List, list: true },
+          ].map(({ label, Icon, list }) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={byDay === list}
+              title={label}
+              onClick={() => setByDay(list)}
+              className={cn(
+                "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 md:px-4",
+                byDay === list
+                  ? "bg-ink text-foam"
+                  : "text-ink hover:bg-sauge",
+              )}
+            >
+              <Icon aria-hidden className="size-4" />
+              <span className="sr-only md:not-sr-only">{label}</span>
+            </button>
+          ))}
+        </div>
+      </header>
+
       {toolbar ? (
         <section
           ref={toolbarRef}
           aria-label="Filtres d’exploration"
           className="sticky top-[var(--detour-header-height,3.25rem)] z-30 border-b border-line bg-paper/95 backdrop-blur-sm"
         >
-          <div className={`${SHELL} pb-2 pt-1 md:pb-4 md:pt-2`}>{toolbar}</div>
+          <div className={`${SHELL} pb-4.5 pt-3.5 md:pb-6.5 md:pt-4`}>
+            {toolbar}
+          </div>
         </section>
       ) : null}
 
       <section className="detour-decor detour-decor--explorer relative overflow-x-clip bg-foam">
-        <div className={`relative z-[1] ${SHELL} pb-2 pt-5 md:pt-9`}>
-          <header className="mb-5 flex items-center justify-between gap-2 md:mb-8">
-            <div className="min-w-0">
-              <h1 className="text-balance font-display text-[clamp(1.75rem,4.2vw,3.75rem)] font-medium leading-[1.04] tracking-[-0.045em]">
-                {resultTitle}
-                <span className="text-coral" aria-hidden>
-                  .
-                </span>
-              </h1>
-              <p
-                className="mt-1 text-[12px] leading-snug text-sand md:text-sm"
-                aria-live="polite"
-              >
-                {pending || failed ? null : (
-                  <span className="font-medium text-ink">
-                    {total} sortie{total > 1 ? "s" : ""}{" "}
-                  </span>
-                )}
-                {place}
-              </p>
-            </div>
-            <div
-              className="flex shrink-0 border border-ink/20 bg-foam"
-              role="group"
-              aria-label="Affichage"
-            >
-              {[
-                { label: "Grille", Icon: LayoutGrid, list: false },
-                { label: "Par date", Icon: List, list: true },
-              ].map(({ label, Icon, list }) => (
-                <button
-                  key={label}
-                  type="button"
-                  aria-pressed={byDay === list}
-                  title={label}
-                  onClick={() => setByDay(list)}
-                  className={cn(
-                    "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 md:px-4",
-                    byDay === list
-                      ? "bg-ink text-foam"
-                      : "text-ink hover:bg-sauge",
-                  )}
-                >
-                  <Icon aria-hidden className="size-4" />
-                  <span className="sr-only md:not-sr-only">{label}</span>
-                </button>
-              ))}
-            </div>
-          </header>
-
+        <div className={`relative z-[1] ${SHELL} pb-2 pt-6 md:pt-9`}>
           {events.length === 0 ? (
             !pending &&
             !failed && (
@@ -227,7 +231,7 @@ export function EventGrid({
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2 md:gap-y-9 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-x-8 gap-y-6.5 md:grid-cols-2 md:gap-y-12.5 lg:grid-cols-4">
               {events.map((event, index) => card(event, index))}
             </div>
           )}

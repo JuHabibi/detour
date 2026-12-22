@@ -53,7 +53,12 @@ export function ExplorerEventCard({
         <EditorialBadgePill label={event.editorialBadge} />
         {signal && <span className="text-xs text-sand">{signal}</span>}
       </div>
-      <h3 className="mt-1.5 line-clamp-2 font-display text-[1.16rem] font-semibold leading-[1.1] tracking-tight wrap-anywhere decoration-mint decoration-2 underline-offset-4 group-hover:underline md:text-[1.4rem]">
+      <h3
+        className={cn(
+          "mt-2.5 line-clamp-2 font-display text-[1.16rem] font-semibold leading-[1.1] tracking-tight wrap-anywhere decoration-mint decoration-2 underline-offset-4 group-hover:underline",
+          list ? "md:text-[1.4rem]" : "md:text-[1.52rem]",
+        )}
+      >
         {event.title}
       </h3>
     </>
@@ -62,10 +67,10 @@ export function ExplorerEventCard({
   return (
     <article
       className={cn(
-        "group relative flex min-w-0 cursor-pointer gap-3 text-ink",
+        "group relative flex min-w-0 cursor-pointer text-ink",
         list
-          ? "items-center py-3 md:gap-5 md:py-4 md:pr-14"
-          : "items-start md:flex-col md:items-stretch",
+          ? "items-center gap-3 py-4.5 md:gap-5 md:py-6 md:pr-14"
+          : "items-start gap-3.5 md:flex-col md:items-stretch md:gap-4.5",
         !event.image &&
           !list &&
           cn("min-h-[15.5rem] p-5", resolveNoImageCardTone(event).pastel),
@@ -130,10 +135,10 @@ export function ExplorerEventCard({
         <div
           className={cn(
             "min-w-0 space-y-1 text-[13px] leading-snug text-cream-dim",
-            list ? "mt-1.5 md:mt-0" : "mt-auto pt-2",
+            list ? "mt-1.5 md:mt-0" : "mt-auto pt-2 md:space-y-1.5 md:pt-3",
           )}
         >
-          <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-semibold text-ink">
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-semibold md:gap-x-2.5 text-ink">
             <span
               className={cn(
                 "inline-flex items-center gap-1.5",

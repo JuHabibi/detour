@@ -59,6 +59,7 @@ export function ExplorerPage({ explorer, initialFilters }: ExplorerPageProps) {
   return (
     <div id="top" className="min-h-screen bg-paper">
       <Header
+        explorerActive
         homeHref="/"
         favoriteCount={personal.favorites.size}
         user={headerUser}

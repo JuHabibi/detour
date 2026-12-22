@@ -20,8 +20,8 @@ describe("EventGrid", () => {
       <EventGrid {...props} city="Saran" toolbar={<input />} />,
     );
     expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(html).toMatch(/<h1[^>]*>Ce week-end/);
-    expect(html.indexOf("<input")).toBeLessThan(html.indexOf("<h1"));
+    expect(html).toMatch(/<h1[^>]*><span[^>]*>Ce week-end<\/span>/);
+    expect(html.indexOf("<h1")).toBeLessThan(html.indexOf("<input"));
     expect(html).toContain("à Saran");
     expect(html).not.toContain("Orléans");
     expect(html).toContain("Grille");
