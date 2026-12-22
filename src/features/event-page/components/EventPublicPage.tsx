@@ -85,6 +85,7 @@ export function EventPublicPage({ data }: EventPublicPageProps) {
         ) : null}
 
         <EventPublicView
+          canExportCalendar={actions.canExportCalendar}
           item={data.item}
           isEnded={data.isEnded}
           favoriteActions={

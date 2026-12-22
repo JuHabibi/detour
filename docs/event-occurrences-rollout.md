@@ -66,14 +66,20 @@ devient pas automatiquement une série de séances quotidiennes.
 
 ### Choix de séance et export individuel
 
-La fiche, la modale, les favoris et les cartes d’un carnet permettent de choisir
+Les dates restent publiques. Les visiteurs peuvent créer un compte ou se connecter
+avec un retour vers la fiche de l’événement. Seuls les comptes connectés avec
+une adresse vérifiée peuvent télécharger un fichier, même via une URL directe.
+La route répond 401 avant de lire l’événement en l’absence de compte vérifié.
+Les réponses utilisent `Cache-Control: private, no-store`.
+
+Une fois connecté, la fiche, la modale, les favoris et les cartes d’un carnet permettent de choisir
 une séance pour l’agenda. La séance affichée est présélectionnée. Quand une seule
 séance explicite reste visible, le lien cible directement cette date. Une modale
 peut ne connaître que les séances de la période filtrée. Le lien « Ajouter toutes
 les séances à venir » couvre la série complète en base, y compris hors période.
 Les exports groupés par carnet ou sélection d’événements conservent ce périmètre.
 
-Le formulaire public envoie `GET /api/events/[eventId]/calendar?session=…`.
+Le formulaire envoie `GET /api/events/[eventId]/calendar?session=…`.
 La clé associe début, fin (millisecondes UTC) et indicateur journée entière.
 Le serveur retrouve la séance exacte dans le calendrier de l’événement actif
 et utilise uniquement les données en base. Une valeur mal formée ou répétée

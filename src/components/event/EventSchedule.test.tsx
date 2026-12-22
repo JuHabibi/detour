@@ -16,6 +16,7 @@ describe("EventSchedule", () => {
   it("montre séparément les vraies dates et heures Paris, sans les séances passées", () => {
     const html = renderToStaticMarkup(
       createElement(EventSchedule, {
+        canExportCalendar: true,
         event: {
           id: "openagenda:1",
           startAt: "2026-11-14T19:00:00Z",
@@ -61,9 +62,30 @@ describe("EventSchedule", () => {
     allDay: true,
   };
 
+  it.each([
+    { occurrences: [first] },
+    { occurrences: [first, last] },
+  ])("invite à se connecter sans exposer de lien ICS (%#)", ({ occurrences }) => {
+    const event = { id: "openagenda:1", occurrences };
+    const html = renderToStaticMarkup(<EventSchedule event={event} />);
+    expect(html).toContain("/account/signup?next=%2Fevenements%2Fopenagenda%253A1");
+    expect(html).toContain("/account/login?next=%2Fevenements%2Fopenagenda%253A1");
+    expect(html).not.toContain("/calendar");
+    expect(html).not.toContain('type="radio"');
+    expect(html).not.toContain("pendingFavorite");
+  });
+
+  it("affiche les dates sans invitation ni export pendant la vérification du compte", () => {
+    const event = { id: "x", occurrences: [first, last] };
+    const html = renderToStaticMarkup(<EventSchedule event={event} canExportCalendar={null} />);
+    expect(html).toContain("Voir les 2 séances");
+    expect(html).not.toContain("/account/");
+    expect(html).not.toContain("/calendar");
+  });
+
   it("présélectionne la séance affichée et respecte la fin exclusive en journée entière", () => {
     const html = renderToStaticMarkup(
-      <EventSchedule event={{ id: "x", ...last, occurrences: [first, last] }} />,
+      <EventSchedule canExportCalendar event={{ id: "x", ...last, occurrences: [first, last] }} />,
     );
     const inputs = html.match(/<input[^>]+>/g) ?? [];
     expect(inputs).toHaveLength(2);
@@ -76,11 +98,11 @@ describe("EventSchedule", () => {
 
   it("cible la seule séance dans une liste filtrée et ne propose rien une fois terminée", () => {
     const event = { id: "x", occurrences: [first] };
-    const html = renderToStaticMarkup(<EventSchedule event={event} />);
+    const html = renderToStaticMarkup(<EventSchedule canExportCalendar event={event} />);
     expect(html).toContain(`href="${eventCalendarPath("x", first)}"`);
     expect(html).not.toContain("<form");
     vi.setSystemTime(new Date(first.endAt));
-    expect(renderToStaticMarkup(<EventSchedule event={event} />)).toBe("");
+    expect(renderToStaticMarkup(<EventSchedule canExportCalendar event={event} />)).toBe("");
   });
 
   it("conserve les deux dates d’une séance nocturne", () => {

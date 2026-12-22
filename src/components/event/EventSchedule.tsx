@@ -3,6 +3,8 @@ import type { EventItem } from "@/data/types";
 import { calendarSessionKey, eventCalendarPath } from "@/domain/calendar/build-event-calendar";
 import type { EventOccurrence } from "@/domain/events/event";
 import { cn } from "@/lib/cn";
+import { eventPublicPath } from "@/lib/event-public-path";
+import { accountLoginHref, accountSignupHref } from "@/lib/safe-account-next-path";
 
 type ScheduleEvent = Pick<EventItem, "id" | "occurrences" | "startAt" | "endAt">;
 
@@ -12,15 +14,20 @@ export function remainingSessions(event: ScheduleEvent, now = new Date()) {
 
 export function EventSchedule({
   event,
+  canExportCalendar = false,
   windowed = false,
 }: {
   event: ScheduleEvent;
+  /** null tant que la session du compte est en cours de chargement. */
+  canExportCalendar?: boolean | null;
   windowed?: boolean;
 }) {
   const sessions = remainingSessions(event);
   if (!sessions?.length) return null;
   // Une liste filtrée (Explorer, Frise) peut ne contenir qu'une séance de la série.
   if (sessions.length === 1) {
+    if (canExportCalendar === null) return null;
+    if (!canExportCalendar) return <CalendarAccountLinks eventId={event.id} />;
     return (
       <a
         href={eventCalendarPath(event.id, sessions[0])}
@@ -31,27 +38,51 @@ export function EventSchedule({
       </a>
     );
   }
-  return <SessionPicker event={event} sessions={sessions} windowed={windowed} />;
+  return (
+    <SessionPicker
+      event={event}
+      sessions={sessions}
+      windowed={windowed}
+      canExportCalendar={canExportCalendar}
+    />
+  );
 }
 
-/** Le formulaire GET fonctionne aussi sans JS. Seul le lien secondaire exporte la série. */
+function CalendarAccountLinks({ eventId }: { eventId: string }) {
+  const next = eventPublicPath(eventId);
+  const linkClass =
+    "inline-flex min-h-11 items-center font-medium underline decoration-mint decoration-2 underline-offset-4 hover:decoration-coral";
+  return (
+    <div className="mt-3 text-sm text-ink">
+      <p className="flex items-center gap-2">
+        <CalendarPlus aria-hidden className="size-4 shrink-0" />
+        Ajoutez une séance à votre agenda avec un compte Détour.
+      </p>
+      <div className="flex flex-wrap gap-x-5">
+        <a href={accountSignupHref(next)} className={linkClass}>
+          Créer mon compte
+        </a>
+        <a href={accountLoginHref(next)} className={linkClass}>
+          Se connecter
+        </a>
+      </div>
+    </div>
+  );
+}
+
 export function SessionPicker({
   event,
   sessions,
+  canExportCalendar,
   compact = false,
   windowed = false,
 }: {
   event: ScheduleEvent;
   sessions: EventOccurrence[];
+  canExportCalendar: boolean | null;
   compact?: boolean;
   windowed?: boolean;
 }) {
-  const selected =
-    sessions.find(
-      (session) =>
-        session.startAt === event.startAt && (!event.endAt || session.endAt === event.endAt),
-    ) ?? sessions[0];
-  const path = eventCalendarPath(event.id);
   const summary = windowed
     ? `Voir les ${sessions.length} séances de cette période`
     : `Voir les ${sessions.length} séances`;
@@ -66,12 +97,52 @@ export function SessionPicker({
       <summary className="cursor-pointer py-3 font-medium underline decoration-mint decoration-2 underline-offset-4 hover:decoration-coral">
         {compact ? "Choisir une séance" : summary}
       </summary>
+      {canExportCalendar ? (
+        <SessionExport event={event} sessions={sessions} compact={compact} windowed={windowed} />
+      ) : (
+        <>
+          <ul className={listClass}>
+            {sessions.map((session) => (
+              <li key={calendarSessionKey(session)} className="px-2.5 py-3">
+                <SessionLabel session={session} />
+              </li>
+            ))}
+          </ul>
+          {canExportCalendar === false && <CalendarAccountLinks eventId={event.id} />}
+        </>
+      )}
+    </details>
+  );
+}
+
+const listClass =
+  "max-h-80 divide-y divide-line/70 overflow-y-auto overscroll-contain border-y border-line/70";
+
+function SessionExport({
+  event,
+  sessions,
+  compact,
+  windowed,
+}: {
+  event: ScheduleEvent;
+  sessions: EventOccurrence[];
+  compact: boolean;
+  windowed: boolean;
+}) {
+  const selected =
+    sessions.find(
+      (session) =>
+        session.startAt === event.startAt && (!event.endAt || session.endAt === event.endAt),
+    ) ?? sessions[0];
+  const path = eventCalendarPath(event.id);
+  return (
+    <>
       <form method="get" action={path} key={path + calendarSessionKey(selected)}>
         <fieldset className="min-w-0">
           <legend className="mb-2 text-xs text-sand">
             {compact ? "Ajouter à mon agenda" : "Choisir une séance pour mon agenda"}
           </legend>
-          <div className="max-h-80 divide-y divide-line/70 overflow-y-auto overscroll-contain border-y border-line/70">
+          <div className={listClass}>
             {sessions.map((session) => {
               const key = calendarSessionKey(session);
               return (
@@ -109,7 +180,7 @@ export function SessionPicker({
           ? "Ajouter toutes les séances à venir, même hors période"
           : "Ajouter toutes les séances à venir"}
       </a>
-    </details>
+    </>
   );
 }
 

@@ -1,9 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/app/_server/get-account-auth-state", () => ({
+  getAccountAuthState: vi.fn(),
+}));
+
 vi.mock("@/application/calendar/get-event-calendar", () => ({
   getEventCalendarForId: vi.fn(),
 }));
 
+import { getAccountAuthState } from "@/app/_server/get-account-auth-state";
 import { getEventCalendarForId } from "@/application/calendar/get-event-calendar";
 import { calendarSessionKey, eventCalendarPath } from "@/domain/calendar/build-event-calendar";
 import { GET } from "@/app/api/events/[eventId]/calendar/route";
@@ -11,6 +16,10 @@ import { GET } from "@/app/api/events/[eventId]/calendar/route";
 describe("GET /api/events/[eventId]/calendar", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getAccountAuthState).mockResolvedValue({
+      status: "authenticated",
+      user: { id: "1", name: "Test", email: "test@example.com" },
+    });
   });
 
   it("404 si event absent", async () => {
@@ -22,7 +31,7 @@ describe("GET /api/events/[eventId]/calendar", () => {
     expect(getEventCalendarForId).toHaveBeenCalledWith("missing");
   });
 
-  it("200 text/calendar + Content-Disposition, pas d’auth", async () => {
+  it("exporte la série sans cache pour un compte vérifié", async () => {
     vi.mocked(getEventCalendarForId).mockResolvedValue({
       ics: "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n",
       filename: "detour-concert-jazz.ics",
@@ -33,6 +42,7 @@ describe("GET /api/events/[eventId]/calendar", () => {
     });
 
     expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
     expect(res.headers.get("Content-Type")).toBe("text/calendar; charset=utf-8");
     expect(res.headers.get("Content-Disposition")).toContain(
       'filename="detour-concert-jazz.ics"',
@@ -57,14 +67,26 @@ describe("GET /api/events/[eventId]/calendar", () => {
   const path = eventCalendarPath("openagenda:1", session);
   const context = { params: Promise.resolve({ eventId: "openagenda%3A1" }) };
 
-  it("transmet une seule séance, sans cache ni authentification", async () => {
+  it.each([eventCalendarPath("openagenda:1"), path, path + "&session=abc"])(
+    "refuse l’accès direct sans compte vérifié avant toute lecture de l’événement (%s)",
+    async (url) => {
+      vi.mocked(getAccountAuthState).mockResolvedValue({ status: "unauthenticated" });
+      const response = await GET(new Request("http://localhost" + url), context);
+      expect(response.status).toBe(401);
+      expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(response.headers.has("Content-Disposition")).toBe(false);
+      expect(getEventCalendarForId).not.toHaveBeenCalled();
+    },
+  );
+
+  it("transmet une seule séance sans cache pour un compte vérifié", async () => {
     vi.mocked(getEventCalendarForId).mockResolvedValue({
       ics: "BEGIN:VCALENDAR",
       filename: "concert.ics",
     });
     const response = await GET(new Request("http://localhost" + path), context);
     expect(response.status).toBe(200);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(getEventCalendarForId).toHaveBeenCalledWith("openagenda:1", {
       session: calendarSessionKey(session),
     });

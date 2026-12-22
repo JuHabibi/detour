@@ -28,6 +28,7 @@ export type OpenEventDetailHandler = (
 ) => void;
 
 type EventDetailModalProps = {
+  canExportCalendar?: boolean | null;
   event: EventItem;
   surface: EventDetailSurface;
   onClose: () => void;
@@ -46,6 +47,7 @@ type EventDetailModalProps = {
  */
 export function EventDetailModal({
   event,
+  canExportCalendar,
   surface,
   onClose,
   returnFocusTo,
@@ -174,7 +176,7 @@ export function EventDetailModal({
             ) : null}
           </div>
 
-          <EventSchedule event={event} windowed />
+          <EventSchedule canExportCalendar={canExportCalendar} event={event} windowed />
           <EventPracticalInfo
             priceLabel={priceLabel}
             availabilityLabel={availabilityLabel}

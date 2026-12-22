@@ -1,3 +1,4 @@
+import { getAccountAuthState } from "@/app/_server/get-account-auth-state";
 import { normalizeEventIdParam } from "@/lib/event-public-path";
 import { getEventCalendarForId } from "@/application/calendar/get-event-calendar";
 
@@ -7,15 +8,19 @@ type RouteContext = {
   params: Promise<{ eventId: string }>;
 };
 
-/**
- * GET public — téléchargement .ics pour un événement Détour.
- * Auth non requise. La séance facultative doit exister en base.
- */
+const privateHeaders = { "Cache-Control": "private, no-store" };
+
+/** Export réservé aux comptes vérifiés, pour une séance ou la série complète. */
 export async function GET(request: Request, context: RouteContext): Promise<Response> {
+  const auth = await getAccountAuthState();
+  if (auth.status !== "authenticated") {
+    return new Response("Unauthorized", { status: 401, headers: privateHeaders });
+  }
+
   const { eventId: rawId } = await context.params;
   const eventId = normalizeEventIdParam(rawId);
   if (!eventId) {
-    return new Response("Not Found", { status: 404 });
+    return new Response("Not Found", { status: 404, headers: privateHeaders });
   }
 
   const sessions = new URL(request.url).searchParams.getAll("session");
@@ -24,7 +29,7 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
     sessions.length > 1 ||
     (session !== undefined && !/^-?\d{1,16}\.-?\d{1,16}\.[01]$/.test(session))
   ) {
-    return new Response("Séance invalide.", { status: 400 });
+    return new Response("Séance invalide.", { status: 400, headers: privateHeaders });
   }
 
   try {
@@ -36,7 +41,7 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
         session
           ? "Cette séance est indisponible. Actualisez la fiche pour choisir une autre date."
           : "Not Found",
-        { status: 404, headers: { "Cache-Control": "no-store" } },
+        { status: 404, headers: privateHeaders },
       );
     }
 
@@ -46,11 +51,11 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
       headers: {
         "Content-Type": "text/calendar; charset=utf-8",
         "Content-Disposition": `attachment; filename="${asciiName}"`,
-        "Cache-Control": session ? "no-store" : "public, max-age=300",
+        ...privateHeaders,
       },
     });
   } catch (error) {
     console.error("[detour:calendar] GET failed", error);
-    return new Response("Internal Server Error", { status: 500 });
+    return new Response("Internal Server Error", { status: 500, headers: privateHeaders });
   }
 }

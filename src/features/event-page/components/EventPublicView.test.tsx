@@ -44,9 +44,24 @@ describe("EventPublicView", () => {
         { startAt: "2099-05-02T18:00:00Z", endAt: "2099-05-02T19:00:00Z", allDay: false },
       ],
     });
-    const page = renderToStaticMarkup(<EventPublicView item={event} isEnded={false} />);
+    const visitorViews = [
+      renderToStaticMarkup(<EventPublicView item={event} isEnded={false} />),
+      renderToStaticMarkup(
+        <EventDetailModal event={event} surface="radar" onClose={() => undefined} />,
+      ),
+    ];
+    for (const html of visitorViews) {
+      expect(html).toContain("Voir les 2 séances");
+      expect(html).toContain('dateTime="2099-05-01T18:00:00Z"');
+      expect(html).toContain('dateTime="2099-05-02T18:00:00Z"');
+      expect(html).toContain("Créer mon compte");
+      expect(html).not.toContain("/calendar");
+    }
+    const page = renderToStaticMarkup(
+      <EventPublicView item={event} isEnded={false} canExportCalendar />,
+    );
     const modal = renderToStaticMarkup(
-      <EventDetailModal event={event} surface="explorer" onClose={() => undefined} />,
+      <EventDetailModal event={event} surface="explorer" onClose={() => undefined} canExportCalendar />,
     );
     for (const html of [page, modal]) {
       expect(html).toContain('action="/api/events/openagenda%3A1/calendar"');
@@ -56,7 +71,7 @@ describe("EventPublicView", () => {
     expect(modal).toContain("Voir les 2 séances de cette période");
     expect(modal).toContain("même hors période");
     expect(page).not.toContain("hors période");
-    const ended = renderToStaticMarkup(<EventPublicView item={event} isEnded />);
+    const ended = renderToStaticMarkup(<EventPublicView item={event} isEnded canExportCalendar />);
     expect(ended).not.toContain("/calendar");
   });
 

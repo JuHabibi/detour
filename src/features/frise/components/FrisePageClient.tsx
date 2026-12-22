@@ -583,6 +583,7 @@ export function FrisePageClient({
 
       {detail ? (
         <EventDetailModal
+          canExportCalendar={Boolean(user)}
           event={detail.event}
           surface="explorer"
           returnFocusTo={detail.returnFocusTo}

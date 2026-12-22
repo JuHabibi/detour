@@ -187,7 +187,7 @@ export function AccountGroupEventCard({
           </p>
         ) : null}
         {!selectionMode && sessions && sessions.length > 1 ? (
-          <SessionPicker event={event} sessions={sessions} compact />
+          <SessionPicker event={event} sessions={sessions} compact canExportCalendar />
         ) : null}
       </div>
     </article>

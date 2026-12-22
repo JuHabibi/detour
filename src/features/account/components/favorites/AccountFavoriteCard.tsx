@@ -173,7 +173,7 @@ export function AccountFavoriteCard({
         ) : null}
 
         {!selectionMode && showAgendaLink && sessions && sessions.length > 1 ? (
-          <SessionPicker event={event} sessions={sessions} compact />
+          <SessionPicker event={event} sessions={sessions} compact canExportCalendar />
         ) : null}
 
         {!selectionMode ? (

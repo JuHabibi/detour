@@ -162,6 +162,7 @@ export function useEventPersonalActions({
   return {
     returnPath,
     isAuthenticated,
+    canExportCalendar: isSessionPending ? null : isAuthenticated,
     toggleFavorite,
     handleOrganizeCarnets,
     organizeEvent,
