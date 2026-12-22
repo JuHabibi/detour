@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, LayoutGrid, List } from "lucide-react";
 import { groupExplorerDays, type ExplorerDay } from "../explorer-days";
 import { cn } from "@/lib/cn";
@@ -12,6 +12,7 @@ type EventGridProps = {
   resultTitle: string;
   city?: string | null;
   pending?: boolean;
+  loadingMore?: boolean;
   failed?: boolean;
   onBroaden?: () => void;
   onClear?: () => void;
@@ -64,6 +65,7 @@ function DayHeading({ day }: { day: ExplorerDay }) {
 export function EventGrid({
   city,
   pending,
+  loadingMore,
   failed,
   onBroaden,
   onClear,
@@ -96,16 +98,25 @@ export function EventGrid({
   }, [byDay]);
   const total = totalCount ?? events.length;
   const place = city ? `à ${city}` : "autour d’Orléans";
-  const days = byDay ? groupExplorerDays(events) : [];
+  const days = useMemo(
+    () => (byDay ? groupExplorerDays(events) : []),
+    [byDay, events],
+  );
 
-  function card(event: EventItem, index: number, timeOnly = false) {
+  function card(
+    event: EventItem,
+    priority: boolean,
+    timeOnly = false,
+    sessionCount?: number,
+  ) {
     return (
       <ExplorerEventCard
         key={event.id}
         event={event}
         layout={byDay ? "list" : "grid"}
         timeOnly={timeOnly}
-        priority={index < 3}
+        priority={priority}
+        sessionCount={sessionCount}
         isFavorite={favorites.has(event.id)}
         onToggleFavorite={onToggleFavorite}
         carnetCount={carnetCounts?.get(event.id) ?? 0}
@@ -122,7 +133,7 @@ export function EventGrid({
       >
         <div className="min-w-0">
           <h1 className="text-balance font-display text-[clamp(1.75rem,8.4vw,2.25rem)] font-medium leading-[1.08] tracking-[-0.048em] md:text-[clamp(2.75rem,3.8vw,3.5rem)]">
-            <span className="explorer-period">{resultTitle}</span>
+            <span className="explorer-period">{resultTitle.replace(/\.$/, "")}</span>
             <span className="text-coral" aria-hidden>
               .
             </span>
@@ -131,8 +142,8 @@ export function EventGrid({
             className="mt-2 text-xs leading-snug text-sand md:text-[15px]"
             aria-live="polite"
           >
-            {pending || failed ? null : (
-              <span className="font-medium text-ink">
+            {failed || (pending && total === 0) ? null : (
+              <span className={cn("font-medium text-ink", pending && "invisible")}>
                 {total} sortie{total > 1 ? "s" : ""}{" "}
               </span>
             )}
@@ -213,15 +224,20 @@ export function EventGrid({
             )
           ) : byDay ? (
             <div className="space-y-8">
-              {days.map((day) => (
+              {days.map((day, dayIndex) => (
                 <section
                   key={day.key}
                   className="border-t border-ink/60 lg:grid lg:grid-cols-[21%_1fr] lg:gap-6"
                 >
                   <DayHeading day={day} />
                   <div className="min-w-0 divide-y divide-ink/15">
-                    {day.events.map(({ event, index }) =>
-                      card(event, index, day.key === event.date),
+                    {day.events.map(({ event, sessionCount }, index) =>
+                      card(
+                        event,
+                        dayIndex === 0 && index < 3,
+                        day.key === event.date,
+                        sessionCount,
+                      ),
                     )}
                   </div>
                 </section>
@@ -229,7 +245,7 @@ export function EventGrid({
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-x-8 gap-y-6.5 md:grid-cols-2 md:gap-y-12.5 lg:grid-cols-4">
-              {events.map((event, index) => card(event, index))}
+              {events.map((event, index) => card(event, index < 3))}
             </div>
           )}
 
@@ -241,6 +257,7 @@ export function EventGrid({
               <button
                 type="button"
                 className="inline-flex min-h-11 items-center gap-3 bg-mint px-6 text-sm font-medium text-ink transition-colors hover:bg-ink hover:text-foam"
+                disabled={pending || loadingMore}
                 onClick={onShowMore}
               >
                 Voir plus <ArrowDown aria-hidden className="size-4" />
