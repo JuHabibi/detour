@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { DetourLogo } from "@/components/layout/DetourLogo";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   HeaderAccountMenu,
@@ -50,6 +52,13 @@ function favoritesAriaLabel(count: number): string {
   return `Voir mes ${count} favoris`;
 }
 
+const sections = [
+  { href: "/", label: "Radar" },
+  { href: "/explorer", label: "Explorer" },
+  { href: "/account", label: "Mes carnets", personal: true },
+  { href: "/frise", label: "Mon parcours", personal: true },
+];
+
 const navLinkClass =
   "transition-colors hover:text-sand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
@@ -64,6 +73,8 @@ export function Header({
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const firstLinkRef = useRef<HTMLAnchorElement>(null);
   const isAuthenticated = Boolean(user);
+  const pathname = usePathname();
+  const links = sections.filter(({ personal }) => !personal || isAuthenticated);
 
   // Expose la hauteur réelle du header pour coller les barres sticky (Explorer…).
   useLayoutEffect(() => {
@@ -114,41 +125,33 @@ export function Header({
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-40 bg-paper/95 backdrop-blur-sm"
+      className="sticky top-0 z-40 bg-paper/95 shadow-[0_1px_0_rgb(30_25_15/13%)] backdrop-blur-sm"
     >
-      <div className="mx-auto flex max-w-[var(--detour-shell-max)] items-center justify-between gap-2 px-4 py-2 sm:gap-5 sm:px-5 md:gap-3 md:px-8 md:py-2.5 lg:gap-4 lg:px-12 2xl:px-14 min-[1920px]:px-16">
-        <Link
-          href={homeHref}
-          className="font-display text-[1.85rem] leading-none tracking-tight 2xl:text-[2rem]"
-        >
-          Détour
-          <span className="text-coral" aria-hidden="true">
-            .
-          </span>
+      <div className="detour-shell flex items-center justify-between gap-2 py-3 sm:gap-5 md:gap-3 md:py-4.5 lg:gap-4">
+        <Link href={homeHref} className="flex shrink-0">
+          <DetourLogo />
         </Link>
 
         <div className="flex min-w-0 items-center gap-2 sm:gap-3 md:gap-3 lg:gap-5">
           {/* Desktop : Radar · Explorer · (+ carnets / parcours si connecté) */}
           <nav
             aria-label="Sections"
-            className="hidden items-center gap-3 text-[11px] font-medium uppercase tracking-[0.12em] text-ink md:flex lg:gap-5 lg:text-[12px] lg:tracking-[0.14em]"
+            className="hidden items-center gap-3 text-[11px] font-medium uppercase tracking-[0.12em] text-ink md:flex lg:mr-2.5 lg:gap-7.5 lg:text-[12px] lg:tracking-[0.14em]"
           >
-            <Link href="/" className={navLinkClass}>
-              Radar
-            </Link>
-            <Link href="/explorer" className={navLinkClass}>
-              Explorer
-            </Link>
-            {isAuthenticated ? (
-              <>
-                <Link href="/account" className={navLinkClass}>
-                  Mes carnets
-                </Link>
-                <Link href="/frise" className={navLinkClass}>
-                  Mon parcours
-                </Link>
-              </>
-            ) : null}
+            {links.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={pathname === href ? "page" : undefined}
+                className={cn(
+                  navLinkClass,
+                  pathname === href &&
+                    "relative after:absolute after:inset-x-0 after:-bottom-1.5 after:h-[3px] after:-rotate-1 after:bg-coral",
+                )}
+              >
+                {label}
+              </Link>
+            ))}
           </nav>
 
           {/* Cœur : connecté uniquement — compteur + état filled préservés */}
@@ -204,48 +207,25 @@ export function Header({
           aria-label="Sections"
           className="border-t border-line md:hidden"
         >
-          <ul className="mx-auto flex max-w-[var(--detour-shell-max)] flex-col gap-1 px-4 py-3 text-[13px] font-medium uppercase tracking-[0.14em] text-ink sm:px-5">
-            <li>
-              <Link
-                ref={firstLinkRef}
-                href="/"
-                className={cn("block py-2.5", navLinkClass)}
-                onClick={closeMenu}
-              >
-                Radar
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/explorer"
-                className={cn("block py-2.5", navLinkClass)}
-                onClick={closeMenu}
-              >
-                Explorer
-              </Link>
-            </li>
-            {isAuthenticated ? (
-              <>
-                <li>
-                  <Link
-                    href="/account"
-                    className={cn("block py-2.5", navLinkClass)}
-                    onClick={closeMenu}
-                  >
-                    Mes carnets
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/frise"
-                    className={cn("block py-2.5", navLinkClass)}
-                    onClick={closeMenu}
-                  >
-                    Mon parcours
-                  </Link>
-                </li>
-              </>
-            ) : null}
+          <ul className="detour-shell flex flex-col gap-1 py-3 text-[13px] font-medium uppercase tracking-[0.14em] text-ink">
+            {links.map(({ href, label }, index) => (
+              <li key={href}>
+                <Link
+                  ref={index === 0 ? firstLinkRef : undefined}
+                  href={href}
+                  aria-current={pathname === href ? "page" : undefined}
+                  className={cn(
+                    "block py-2.5",
+                    navLinkClass,
+                    pathname === href &&
+                      "underline decoration-coral decoration-2 underline-offset-4",
+                  )}
+                  onClick={closeMenu}
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
       ) : null}

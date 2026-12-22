@@ -1,20 +1,17 @@
 import type { WhenFilter } from "@/domain/time/when-filter";
 
-/**
- * Sous-titre de résultats Explorer — complète le h1 « Explorer les sorties »
- * sans recopier mot pour mot le libellé du contrôle période.
- */
+/** Le lieu et le nombre de sorties figurent sous le titre. */
 export const EXPLORER_PERIOD_RESULT_TITLES: Record<
   Exclude<WhenFilter, "range">,
   string
 > = {
-  today: "Sorties du jour autour d’Orléans",
-  tomorrow: "Sorties de demain autour d’Orléans",
-  weekend: "Sorties de ce week-end autour d’Orléans",
-  "next-week": "Sorties de la semaine prochaine autour d’Orléans",
-  "this-month": "Sorties de ce mois-ci autour d’Orléans",
-  "next-month": "Sorties du mois prochain autour d’Orléans",
-  upcoming: "Toutes les sorties à venir autour d’Orléans",
+  today: "Aujourd’hui",
+  tomorrow: "Demain",
+  weekend: "Ce week-end",
+  "next-week": "La semaine prochaine",
+  "this-month": "Ce mois-ci",
+  "next-month": "Le mois prochain",
+  upcoming: "Les prochaines sorties",
 };
 
 /** Empty state — oriente vers un élargissement des filtres, sans changer les règles. */
@@ -27,7 +24,7 @@ export const EXPLORER_PERIOD_EMPTY_MESSAGES: Record<
   tomorrow:
     "Aucune sortie demain pour ces filtres. Essayez une autre période, ville ou catégorie.",
   weekend:
-    "Aucune sortie ce week-end pour ces filtres. Essayez « À venir », une autre ville ou une autre catégorie.",
+    "Aucune sortie ce week-end pour ces filtres. Essayez une autre période, ville ou catégorie.",
   "next-week":
     "Aucune sortie la semaine prochaine pour ces filtres. Essayez une autre période, ville ou catégorie.",
   "this-month":
@@ -102,10 +99,10 @@ export function explorerPeriodResultTitle(
   range?: { from: string; to: string } | null,
 ): string {
   if (when === "range" && range?.from && range?.to) {
-    return `Sorties du ${formatExplorerRangeLabel(range.from, range.to)} autour d’Orléans`;
+    return `${formatExplorerRangeLabel(range.from, range.to)}`;
   }
   if (when === "range") {
-    return "Sorties sur la période choisie autour d’Orléans";
+    return "Les sorties";
   }
   return EXPLORER_PERIOD_RESULT_TITLES[when];
 }

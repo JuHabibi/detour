@@ -54,25 +54,15 @@ describe("explorer-period-copy", () => {
     expect(weekend).not.toBe(explorerPeriodResultTitle("upcoming"));
   });
 
-  it("ne recopie pas mot pour mot les libellés du select Période", () => {
-    const filterLabels = [
-      "Aujourd’hui",
-      "Demain",
-      "Ce week-end",
-      "Semaine prochaine",
-      "Ce mois-ci",
-      "Mois prochain",
-      "À venir",
-    ];
+  it("titre court indépendant de la ville choisie", () => {
+    expect(explorerPeriodResultTitle("weekend")).toBe("Ce week-end");
     for (const when of ALL_PRESETS) {
-      expect(filterLabels).not.toContain(explorerPeriodResultTitle(when));
+      expect(explorerPeriodResultTitle(when)).not.toContain("Orléans");
     }
   });
 
-  it("empty weekend oriente vers « À venir »", () => {
-    const empty = explorerPeriodEmptyMessage("weekend");
-    expect(empty.toLowerCase()).toContain("week-end");
-    expect(empty).toContain("À venir");
+  it("empty weekend contextualise la période", () => {
+    expect(explorerPeriodEmptyMessage("weekend")).toContain("ce week-end");
   });
 
   it("libellé compact du déclencheur Quand", () => {

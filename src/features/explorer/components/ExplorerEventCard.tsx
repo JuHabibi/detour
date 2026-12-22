@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import { remainingSessions } from "@/components/event/EventSchedule";
 import { formatWhen } from "@/components/event/format-when";
 import {
-  canOpenEventDetail,
   CardFavoriteActions,
   EventOpenControl,
   type HomeEventCardProps,
@@ -12,23 +12,24 @@ import {
   AvailabilityBadgePill,
   CategoryBadge,
   EditorialBadgePill,
-  EventPlaceDateLines,
   formatPrice,
   LocationLine,
   resolveEventImageAlt,
   resolveNoImageCardTone,
   resolveSignal,
 } from "@/components/event/EventCardPresentation";
+import {
+  EventCalendarClockIcon,
+  EventMapPinIcon,
+} from "@/components/event/event-lucide-icons";
 import { cn } from "@/lib/cn";
 
-export function ExplorerEventCard(props: HomeEventCardProps) {
-  if (!props.event.image) {
-    return <ExplorerTextEventCard {...props} />;
-  }
-  return <ExplorerImageEventCard {...props} />;
-}
+type ExplorerEventCardProps = HomeEventCardProps & {
+  layout?: "grid" | "list";
+  timeOnly?: boolean;
+};
 
-function ExplorerImageEventCard({
+export function ExplorerEventCard({
   event,
   isFavorite = false,
   onToggleFavorite,
@@ -36,16 +37,43 @@ function ExplorerImageEventCard({
   onOrganizeCarnets,
   priority = false,
   onOpenDetail,
-}: HomeEventCardProps) {
-  const imageSrc: string = event.image!;
-  const priceLabel = formatPrice(event.price);
-  const whenLabel = formatWhen(event);
+  layout = "grid",
+  timeOnly = false,
+}: ExplorerEventCardProps) {
+  const list = layout === "list";
+  const price = formatPrice(event.price);
+  const when = timeOnly && event.time ? event.time : formatWhen(event);
+  const signal = !event.image && resolveSignal(event);
+  const sessions = remainingSessions(event)?.length ?? 0;
+  const heading = (
+    <>
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <CategoryBadge event={event} />
+        <AvailabilityBadgePill label={event.availabilityBadge} />
+        <EditorialBadgePill label={event.editorialBadge} />
+        {signal && <span className="text-xs text-sand">{signal}</span>}
+      </div>
+      <h3
+        className={cn(
+          "mt-2.5 line-clamp-2 font-display text-[1.16rem] font-semibold leading-[1.1] tracking-tight wrap-anywhere decoration-mint decoration-2 underline-offset-4 group-hover:underline",
+          list ? "md:text-[1.4rem]" : "md:text-[1.52rem]",
+        )}
+      >
+        {event.title}
+      </h3>
+    </>
+  );
 
   return (
     <article
       className={cn(
-        "group relative flex h-full gap-3 md:flex-col md:gap-0",
-        canOpenEventDetail() && "cursor-pointer",
+        "group relative flex min-w-0 cursor-pointer text-ink",
+        list
+          ? "items-center gap-3 py-4.5 md:gap-5 md:py-6 md:pr-14"
+          : "items-start gap-3.5 md:flex-col md:items-stretch md:gap-4.5",
+        !event.image &&
+          !list &&
+          cn("min-h-[15.5rem] p-5", resolveNoImageCardTone(event).pastel),
       )}
     >
       <EventOpenControl
@@ -53,151 +81,111 @@ function ExplorerImageEventCard({
         surface="explorer"
         onOpenDetail={onOpenDetail}
       />
-      <div className="relative aspect-[3/4] w-28 shrink-0 overflow-hidden bg-ink-3 md:aspect-[16/10] md:w-auto">
-        <Image
-          src={imageSrc}
-          alt={resolveEventImageAlt(event)}
-          fill
-          priority={priority}
-          sizes="(max-width: 767px) 7rem, (max-width: 1024px) 50vw, 18vw"
-          className="object-cover object-center transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.03]"
-        />
+      {list && timeOnly && event.time && (
+        <span className="hidden w-16 shrink-0 text-[15px] font-semibold tabular-nums md:block">
+          {event.time}
+        </span>
+      )}
+      {event.image && (
+        <div
+          className={cn(
+            "relative shrink-0 overflow-hidden bg-ink-3",
+            list
+              ? "aspect-square w-16 md:w-24"
+              : "aspect-[3/4] w-[28%] md:aspect-[16/10] md:w-full",
+          )}
+        >
+          <Image
+            key={event.image}
+            src={event.image}
+            alt={resolveEventImageAlt(event)}
+            fill
+            priority={priority}
+            sizes={
+              list
+                ? "(max-width: 767px) 4rem, 6rem"
+                : "(max-width: 767px) 28vw, (max-width: 1023px) 50vw, 23vw"
+            }
+            onLoad={({ currentTarget: image }) => {
+              // Garder le texte des affiches verticales dans le cadre.
+              image.dataset.poster = String(
+                image.naturalHeight > image.naturalWidth,
+              );
+            }}
+            className="object-cover object-center transition-transform duration-500 ease-out data-[poster=true]:object-contain motion-safe:group-hover:data-[poster=false]:scale-[1.03]"
+          />
+        </div>
+      )}
+      <div
+        className={cn(
+          "min-w-0 flex-1",
+          list
+            ? "md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:items-center md:gap-x-5"
+            : "flex flex-col",
+        )}
+      >
+        <div className="min-w-0 max-md:pr-9">
+          {heading}
+          {!event.image && event.description && !list && (
+            <p className="mt-2 line-clamp-2 text-sm leading-6 text-cream-dim">
+              {event.description}
+            </p>
+          )}
+        </div>
+        <div
+          className={cn(
+            "min-w-0 space-y-1 text-[13px] leading-snug text-cream-dim",
+            list ? "mt-1.5 md:mt-0" : "mt-auto pt-2 md:space-y-1.5 md:pt-3",
+          )}
+        >
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-semibold md:gap-x-2.5 text-ink">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5",
+                list && timeOnly && event.time && "md:hidden",
+              )}
+            >
+              <EventCalendarClockIcon />
+              {when}
+            </span>
+            {sessions > 1 && (
+              <span className="text-xs font-medium text-sand">
+                {sessions} séances
+              </span>
+            )}
+          </p>
+          {event.venue?.trim() && (
+            <p className="flex items-center gap-1.5">
+              <EventMapPinIcon />
+              <span className="truncate">{event.venue}</span>
+            </p>
+          )}
+          <div className="flex flex-wrap items-baseline gap-x-2.5">
+            <LocationLine
+              city={event.city}
+              distanceKm={event.distanceKm}
+              cityClassName="text-cream-dim"
+              sepClassName="text-sand"
+              distanceClassName="whitespace-nowrap text-sand"
+            />
+            {price && <p className="font-medium text-ink">{price}</p>}
+          </div>
+        </div>
         <CardFavoriteActions
           event={event}
           isFavorite={isFavorite}
           onToggleFavorite={onToggleFavorite}
           carnetCount={carnetCount}
           onOrganizeCarnets={onOrganizeCarnets}
-          className="absolute right-2 top-2 z-[2] hidden border-0 md:flex"
+          className="contents!"
+          badgeClassName="relative z-[2] mt-2 self-start"
+          heartClassName={cn(
+            "absolute z-[2] rounded-full border-0 hover:bg-mint-soft [&>svg]:size-[18px]",
+            list
+              ? "top-2 right-0 md:top-1/2 md:-translate-y-1/2"
+              : "-top-2 -right-2 md:top-2 md:right-2",
+          )}
         />
-      </div>
-
-      <div className="relative flex min-w-0 flex-1 flex-col py-0.5 md:pt-2.5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <CategoryBadge event={event} className="px-2 py-1" />
-            <div className="hidden md:block">
-              <EditorialBadgePill label={event.editorialBadge} />
-              <AvailabilityBadgePill label={event.availabilityBadge} />
-            </div>
-          </div>
-          <CardFavoriteActions
-            event={event}
-            isFavorite={isFavorite}
-            onToggleFavorite={onToggleFavorite}
-            carnetCount={carnetCount}
-            onOrganizeCarnets={onOrganizeCarnets}
-            className="relative z-[2] shrink-0 md:hidden"
-          />
-        </div>
-        <h3 className="mt-1 line-clamp-2 font-display text-[1.15rem] font-semibold leading-[1.08] tracking-tight text-ink md:mt-1 md:text-[1.2rem]">
-          {event.title}
-        </h3>
-        <div className="mt-auto space-y-1.5 pt-1.5 text-sm md:pt-2">
-          <EventPlaceDateLines venue={event.venue} whenLabel={whenLabel} />
-          <LocationLine
-            city={event.city}
-            distanceKm={event.distanceKm}
-            cityClassName="text-cream-dim"
-            sepClassName="text-sand"
-            distanceClassName="font-medium text-ink"
-          />
-          {priceLabel ? (
-            <p className="hidden font-medium text-ink md:block">{priceLabel}</p>
-          ) : null}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function ExplorerTextEventCard({
-  event,
-  isFavorite = false,
-  onToggleFavorite,
-  carnetCount = 0,
-  onOrganizeCarnets,
-  onOpenDetail,
-}: HomeEventCardProps) {
-  const priceLabel = formatPrice(event.price);
-  const whenLabel = formatWhen(event);
-  const signal = resolveSignal(event);
-  const { pastel, accent } = resolveNoImageCardTone(event);
-
-  return (
-    <article
-      className={cn(
-        "group relative flex h-full min-h-[15.5rem] flex-col overflow-hidden",
-        pastel,
-        canOpenEventDetail() && "cursor-pointer",
-      )}
-    >
-      <EventOpenControl
-        event={event}
-        surface="explorer"
-        onOpenDetail={onOpenDetail}
-      />
-      <div
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute -right-6 -top-8 size-24 opacity-70",
-          accent,
-        )}
-      />
-      <div
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute -bottom-10 -left-4 size-20 rotate-12 opacity-50",
-          accent,
-        )}
-      />
-
-      <div className="relative flex flex-1 flex-col p-5 md:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <CategoryBadge event={event} className="px-2 py-1" />
-            <EditorialBadgePill label={event.editorialBadge} />
-            <AvailabilityBadgePill label={event.availabilityBadge} />
-          </div>
-          <CardFavoriteActions
-            event={event}
-            isFavorite={isFavorite}
-            onToggleFavorite={onToggleFavorite}
-            carnetCount={carnetCount}
-            onOrganizeCarnets={onOrganizeCarnets}
-            className="relative z-[2] shrink-0 bg-paper/70"
-          />
-        </div>
-
-        {signal ? (
-          <p className="mt-2.5 text-[12px] font-medium uppercase tracking-[0.1em] text-sand">
-            {signal}
-          </p>
-        ) : null}
-
-        <h3 className="mt-2.5 line-clamp-3 font-display text-[1.4rem] font-semibold leading-[1.08] tracking-tight md:text-[1.5rem]">
-          {event.title}
-        </h3>
-
-        {event.description ? (
-          <p className="mt-2.5 line-clamp-2 text-sm leading-6 text-cream-dim">
-            {event.description}
-          </p>
-        ) : null}
-
-        <div className="mt-auto space-y-1.5 pt-5 text-sm">
-          <EventPlaceDateLines venue={event.venue} whenLabel={whenLabel} />
-          <LocationLine
-            city={event.city}
-            distanceKm={event.distanceKm}
-            cityClassName="text-cream-dim"
-            sepClassName="text-sand"
-            distanceClassName="font-medium text-ink"
-          />
-          {priceLabel ? (
-            <p className="font-medium text-ink">{priceLabel}</p>
-          ) : null}
-        </div>
       </div>
     </article>
   );

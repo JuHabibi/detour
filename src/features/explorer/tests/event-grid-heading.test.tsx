@@ -1,66 +1,55 @@
-import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { EventGrid } from "@/features/explorer/components/EventGrid";
+import { EventGrid } from "../components/EventGrid";
 import {
   explorerPeriodEmptyMessage,
   explorerPeriodResultTitle,
-} from "@/features/explorer/explorer-period-copy";
+} from "../explorer-period-copy";
 
-describe("EventGrid — titre page Explorer", () => {
-  it("expose un seul h1 « Explorer les sorties »", () => {
+const props = {
+  resultTitle: explorerPeriodResultTitle("weekend"),
+  emptyMessage: explorerPeriodEmptyMessage("weekend"),
+  events: [],
+  favorites: new Set<string>(),
+  onToggleFavorite: () => {},
+};
+
+describe("EventGrid", () => {
+  it("affiche un seul titre dynamique, les deux vues et le lieu filtré", () => {
     const html = renderToStaticMarkup(
-      createElement(EventGrid, {
-        title: "Explorer les sorties",
-        events: [],
-        favorites: new Set<string>(),
-        onToggleFavorite: () => {},
-      }),
+      <EventGrid {...props} city="Saran" toolbar={<input />} />,
     );
-
-    const h1OpenTags = html.match(/<h1\b/g) ?? [];
-    expect(h1OpenTags).toHaveLength(1);
-    expect(html).toMatch(/<h1\b[^>]*>Explorer les sorties<\/h1>/);
-    expect(html).not.toMatch(/<h2\b[^>]*>Explorer les sorties<\/h2>/);
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).toMatch(/<h1[^>]*><span[^>]*>Ce week-end<\/span>/);
+    expect(html.indexOf("<h1")).toBeLessThan(html.indexOf("<input"));
+    expect(html).toContain("à Saran");
+    expect(html).not.toContain("Orléans");
+    expect(html).toContain("Grille");
+    expect(html).toContain("Par date");
+    expect(html).toContain("0 sortie");
   });
 
-  it("affiche eyebrow, sous-titre période et compteur (week-end)", () => {
-    const resultTitle = explorerPeriodResultTitle("weekend");
-    const html = renderToStaticMarkup(
-      createElement(EventGrid, {
-        title: "Explorer les sorties",
-        resultTitle,
-        emptyMessage: explorerPeriodEmptyMessage("weekend"),
-        toolbar: createElement("div", { "data-toolbar": "1" }),
-        events: [],
-        totalCount: 0,
-        favorites: new Set<string>(),
-        onToggleFavorite: () => {},
-      }),
-    );
-
-    expect(html).toContain("Parcourir");
-    expect(html).toContain(resultTitle);
-    expect(html).toContain("0 proposition");
-    expect(html).toContain(explorerPeriodEmptyMessage("weekend"));
-    expect(html).not.toContain("Retrouver tous les événements à venir");
-    // Sous-titre une seule fois (pas répété près du compteur / grille).
-    expect(html.split(resultTitle).length - 1).toBe(1);
-    // Ordre : barre de filtres → titre de résultats.
-    expect(html.indexOf('data-toolbar="1"')).toBeLessThan(
-      html.indexOf("Parcourir"),
-    );
-    expect(html.indexOf("Parcourir")).toBeLessThan(
-      html.indexOf("Explorer les sorties"),
-    );
+  it("propose d’élargir la période ou d’effacer les critères uniquement pour un résultat vide", () => {
+    const actions = { onBroaden: () => {}, onClear: () => {} };
+    const html = renderToStaticMarkup(<EventGrid {...props} {...actions} />);
+    expect(html).toContain(props.emptyMessage);
+    expect(html).toContain("Voir les sorties à venir");
+    expect(html).toContain("Effacer les critères");
+    for (const state of [{ failed: true }, { pending: true }]) {
+      const waiting = renderToStaticMarkup(
+        <EventGrid {...props} {...actions} {...state} />,
+      );
+      expect(waiting).not.toContain(props.emptyMessage);
+      expect(waiting).not.toContain("Voir les sorties à venir");
+      expect(waiting).not.toContain("0 sortie");
+    }
   });
 
-  it("compteur « N sur total » inchangé quand la page est partielle", () => {
+  it("annonce le total et rappelle la progression près du bouton Voir plus", () => {
     const html = renderToStaticMarkup(
-      createElement(EventGrid, {
-        title: "Explorer les sorties",
-        resultTitle: explorerPeriodResultTitle("weekend"),
-        events: [
+      <EventGrid
+        {...props}
+        events={[
           {
             id: "e1",
             title: "Concert",
@@ -69,16 +58,16 @@ describe("EventGrid — titre page Explorer", () => {
             venue: null,
             city: "Orléans",
             date: "2026-11-01",
-            dateLabel: "Sam. 1 nov.",
+            dateLabel: "Dim. 1 nov.",
           },
-        ],
-        totalCount: 12,
-        favorites: new Set<string>(),
-        onToggleFavorite: () => {},
-      }),
+        ]}
+        totalCount={12}
+        onShowMore={() => {}}
+      />,
     );
-
+    expect(html).toContain("12 sorties");
     expect(html).toContain("1 sur 12");
-    expect(html).toContain(explorerPeriodResultTitle("weekend"));
+    expect(html).toContain("Voir plus");
+    expect(html).not.toContain(props.emptyMessage);
   });
 });

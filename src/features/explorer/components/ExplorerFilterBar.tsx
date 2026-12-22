@@ -11,11 +11,8 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
-import { Calendar, MapPin, Search, Ticket } from "lucide-react";
-import {
-  categories,
-  explorerTypeCategories,
-} from "@/config/event-categories";
+import { Calendar, ChevronDown, MapPin, Search, Ticket } from "lucide-react";
+import { categories, explorerTypeCategories } from "@/config/event-categories";
 import type { CategoryId } from "@/data/types";
 import {
   EXPLORER_AUDIENCE_JEUNE_PUBLIC,
@@ -81,12 +78,13 @@ function useIsCompactViewport() {
 /** Largeurs adaptées au contenu (indépendantes de la largeur du déclencheur). */
 function preferredPanelWidth(panel: PanelId): number {
   const max = Math.max(240, window.innerWidth - VIEWPORT_PAD * 2);
-  if (panel === "when") return Math.min(400, max);
+  if (panel === "when") return Math.min(512, max);
   if (panel === "where") return Math.min(280, max);
   return Math.min(320, max);
 }
 
 function FilterTrigger({
+  compactValue,
   label,
   value,
   open,
@@ -97,6 +95,7 @@ function FilterTrigger({
   icon,
   iconClassName,
 }: {
+  compactValue?: string;
   label: string;
   value: string;
   open: boolean;
@@ -119,44 +118,53 @@ function FilterTrigger({
       aria-pressed={active}
       title={`${label} ${value}`}
       onClick={onClick}
+      aria-label={`${label} ${value}`}
       className={cn(
-        "flex min-h-11 min-w-0 flex-1 basis-0 flex-col justify-center gap-0.5 border px-2.5 py-1.5 text-left transition-colors sm:min-h-12 sm:px-3",
-        "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-mint",
+        "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 px-1 py-1.5 text-left transition-colors md:min-h-13.5 md:justify-start md:gap-2 md:px-2 lg:gap-3 lg:px-5",
+        "focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2",
         open
-          ? "border-ink bg-ink text-foam"
+          ? "bg-ink text-foam"
           : active
-            ? "border-sauge bg-mint/15 text-ink hover:border-mint/50"
-            : "border-line bg-foam text-ink hover:border-ink/40",
+            ? "bg-mint/15 text-ink hover:bg-sauge"
+            : "text-ink hover:bg-paper",
       )}
     >
       <span
+        aria-hidden
         className={cn(
-          "flex min-w-0 items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em]",
-          open ? "text-foam/70" : "text-sand",
+          "hidden shrink-0 lg:block",
+          open ? "text-foam" : iconClassName,
         )}
       >
-        <span
-          aria-hidden
-          className={cn("shrink-0", open ? "text-foam/80" : iconClassName)}
-        >
-          {icon}
-        </span>
-        {label}
+        {icon}
       </span>
-      <span className="flex min-w-0 items-center gap-1.5">
-        <span className="min-w-0 truncate text-[13px] font-medium leading-tight">
-          {value}
-        </span>
+      <span className="min-w-0 text-center md:text-left">
         <span
-          aria-hidden
           className={cn(
-            "shrink-0 text-[10px]",
-            open ? "text-foam/70" : "text-sand",
+            "hidden text-[10px] font-medium uppercase tracking-[0.14em] md:block",
+            open ? "text-foam/80" : "text-sand",
           )}
         >
-          {open ? "▴" : "▾"}
+          {label}
+        </span>
+        <span className="block text-[12px] font-medium leading-tight wrap-anywhere md:mt-0.5 md:text-[13px]">
+          {compactValue ? (
+            <>
+              <span className="md:hidden">{compactValue}</span>
+              <span className="hidden md:inline">{value}</span>
+            </>
+          ) : (
+            value
+          )}
         </span>
       </span>
+      <ChevronDown
+        aria-hidden
+        className={cn(
+          "size-3 shrink-0 md:ml-auto md:size-4",
+          open && "rotate-180",
+        )}
+      />
     </button>
   );
 }
@@ -336,9 +344,7 @@ function CategoryPanel({
           type="button"
           aria-pressed={kidsActive}
           onClick={() =>
-            onAudienceChange(
-              kidsActive ? null : EXPLORER_AUDIENCE_JEUNE_PUBLIC,
-            )
+            onAudienceChange(kidsActive ? null : EXPLORER_AUDIENCE_JEUNE_PUBLIC)
           }
           className={cn(
             "flex min-h-10 w-full items-center justify-between gap-3 px-0 py-1 text-left text-[13px] transition-colors",
@@ -391,9 +397,7 @@ function MobileFilterSheet({
   panelId: string;
   onClose: () => void;
   returnFocusTo: HTMLElement | null;
-  children: (
-    initialFocusRef: RefObject<HTMLButtonElement | null>,
-  ) => ReactNode;
+  children: (initialFocusRef: RefObject<HTMLButtonElement | null>) => ReactNode;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelFocusRef = useRef<HTMLButtonElement>(null);
@@ -417,7 +421,7 @@ function MobileFilterSheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="absolute inset-x-0 bottom-0 max-h-[min(85vh,36rem)] overflow-y-auto border-t border-line bg-paper px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_40px_rgb(17_17_17/16%)]"
+        className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto border-t border-line bg-paper px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-12px_40px_rgb(17_17_17/16%)]"
       >
         <div className="mb-3 flex items-center justify-between gap-3">
           <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-sand">
@@ -483,10 +487,7 @@ function DesktopFilterPopover({
 
       // Toujours sous le déclencheur ; scroll interne si le contenu dépasse.
       const top = rect.bottom + PANEL_GAP;
-      const maxHeight = Math.max(
-        180,
-        window.innerHeight - top - VIEWPORT_PAD,
-      );
+      const maxHeight = Math.max(180, window.innerHeight - top - VIEWPORT_PAD);
 
       setCoords({ top, left, width, maxHeight });
     }
@@ -690,8 +691,8 @@ export function ExplorerFilterBar({
           : "";
 
   return (
-    <div className="relative flex flex-col gap-2 overflow-visible">
-      <label className="relative block w-full min-w-0">
+    <div className="relative grid min-w-0 grid-cols-1 border border-ink/20 bg-foam md:grid-cols-[minmax(0,1.5fr)_minmax(0,3fr)]">
+      <label className="relative flex min-w-0 items-center border-b border-line md:border-r md:border-b-0">
         <span className="sr-only">Recherche</span>
         <Search
           aria-hidden
@@ -702,15 +703,15 @@ export function ExplorerFilterBar({
           type="search"
           value={searchInput}
           onChange={(event) => onSearchInputChange(event.target.value)}
-          placeholder="Rechercher un événement, un lieu..."
-          className="h-11 w-full border border-line bg-foam py-0 pl-10 pr-3.5 text-sm text-ink placeholder:text-sand focus:outline-none focus:ring-1 focus:ring-mint"
+          placeholder="Événement, lieu…"
+          className="h-full min-h-11 w-full min-w-0 bg-transparent py-0 pl-10 pr-3.5 text-base text-ink placeholder:text-[13px] placeholder:text-sand focus:outline-2 focus:-outline-offset-2 md:min-h-13.5 md:text-sm"
         />
       </label>
 
       <div
         role="group"
         aria-label="Filtres d’exploration"
-        className="flex w-full gap-2"
+        className="flex min-w-0 divide-x divide-line max-md:[&>button:first-child]:grow-[1.5]"
       >
         <FilterTrigger
           label="Quand ?"
@@ -722,14 +723,12 @@ export function ExplorerFilterBar({
           onClick={() => togglePanel("when")}
           iconClassName={ICON_SAGE}
           icon={
-            <Calendar
-              className="size-3.5"
-              strokeWidth={EVENT_META_ICON_STROKE}
-            />
+            <Calendar className="size-4" strokeWidth={EVENT_META_ICON_STROKE} />
           }
         />
         <FilterTrigger
           label="Où ?"
+          compactValue={!whereActive ? "Où ?" : undefined}
           value={cityLabel}
           open={openPanel === "where"}
           active={whereActive}
@@ -738,14 +737,12 @@ export function ExplorerFilterBar({
           onClick={() => togglePanel("where")}
           iconClassName={ICON_TERRACOTTA}
           icon={
-            <MapPin
-              className="size-3.5"
-              strokeWidth={EVENT_META_ICON_STROKE}
-            />
+            <MapPin className="size-4" strokeWidth={EVENT_META_ICON_STROKE} />
           }
         />
         <FilterTrigger
           label="Quoi ?"
+          compactValue={!whatActive ? "Quoi ?" : undefined}
           value={categoryLabel}
           open={openPanel === "what"}
           active={whatActive}
@@ -754,10 +751,7 @@ export function ExplorerFilterBar({
           onClick={() => togglePanel("what")}
           iconClassName={ICON_SAGE}
           icon={
-            <Ticket
-              className="size-3.5"
-              strokeWidth={EVENT_META_ICON_STROKE}
-            />
+            <Ticket className="size-4" strokeWidth={EVENT_META_ICON_STROKE} />
           }
         />
       </div>

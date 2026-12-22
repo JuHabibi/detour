@@ -63,7 +63,7 @@ describe("Explorer UI wiring", () => {
     expect(bar).toContain("MapPin");
     expect(bar).toContain("Ticket");
     expect(bar).toContain("bg-mint/15");
-    expect(bar).toContain("border-sauge");
+    expect(bar).toContain("aria-pressed={active}");
     expect(bar).toContain("handleListboxOptionKeyDown");
     expect(bar).toContain('role="listbox"');
     expect(bar).toContain("ArrowDown");
@@ -75,13 +75,13 @@ describe("Explorer UI wiring", () => {
       path.join(explorerComponents, "EventGrid.tsx"),
       "utf8",
     );
-    expect(grid).toContain("Parcourir");
+    expect(grid).not.toContain("Parcourir");
     expect(grid).toContain("font-display");
     expect(grid).toContain("toolbar");
     expect(grid).toContain("resultTitle");
     expect(grid).toContain("detour-decor--explorer");
     expect(grid).toContain('aria-label="Filtres d’exploration"');
-    expect(grid).toContain("max-w-[760px]");
+    expect(grid).not.toContain("max-w-[760px]");
     // Filtres hors texture ; résultats gardent detour-decor.
     expect(grid).toMatch(
       /Filtres d[\u2019']exploration[\s\S]*bg-paper[\s\S]*detour-decor--explorer/,

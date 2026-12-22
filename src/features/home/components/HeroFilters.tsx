@@ -8,7 +8,7 @@ export function HeroFilters({ hasSelection }: { hasSelection: boolean }) {
 
   return (
     <section className="grid overflow-hidden bg-paper md:grid-cols-2">
-      <div className="@container flex flex-col justify-center px-5 py-6 md:px-8 md:py-8 lg:pl-[max(3rem,calc((100vw-var(--detour-shell-max))/2+3rem))]">
+      <div className="@container flex flex-col justify-center w-full justify-self-end py-6 pl-[var(--detour-gutter)] pr-5 md:max-w-[calc(var(--detour-shell-max)/2)] md:py-8 md:pr-8">
         <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-sand">
           Radar culturel · {CITY}
         </p>

@@ -203,6 +203,8 @@ export function CardFavoriteActions({
   carnetCount = 0,
   onOrganizeCarnets,
   className,
+  heartClassName,
+  badgeClassName,
 }: {
   event: EventItem;
   isFavorite?: boolean;
@@ -210,6 +212,8 @@ export function CardFavoriteActions({
   carnetCount?: number;
   onOrganizeCarnets?: (event: EventItem) => void;
   className?: string;
+  heartClassName?: string;
+  badgeClassName?: string;
 }) {
   const favorited = Boolean(isFavorite);
   const canOrganize = Boolean(onOrganizeCarnets);
@@ -231,6 +235,7 @@ export function CardFavoriteActions({
     <div className={cn("z-[2] flex flex-col items-end gap-2", className)}>
       {showHeart ? (
         <FavoriteButton
+          className={heartClassName}
           isFavorite={favorited}
           onClick={handleHeartClick}
           eventTitle={event.title}
@@ -239,6 +244,7 @@ export function CardFavoriteActions({
       ) : null}
       {showBadge ? (
         <CarnetStatusBadge
+          className={badgeClassName}
           count={carnetCount}
           onClick={() => onOrganizeCarnets?.(event)}
           eventTitle={event.title}

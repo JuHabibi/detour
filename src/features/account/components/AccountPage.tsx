@@ -1,3 +1,4 @@
+import { DetourLogo } from "@/components/layout/DetourLogo";
 import { Header } from "@/components/layout/Header";
 import { PendingFavoriteAfterAuthGate } from "@/components/favorites/PendingFavoriteAfterAuthGate";
 import type { AccountAuthState } from "@/features/account/account-auth-state";
@@ -44,11 +45,9 @@ export function AccountPage({
         </div>
       </main>
 
-      <footer className="border-t border-line px-5 py-12 md:px-8 md:py-14 lg:px-12 2xl:px-14 min-[1920px]:px-16">
-        <div className="mx-auto flex max-w-[var(--detour-shell-max)] flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <p className="font-display text-4xl tracking-tight">
-            Détour<span className="text-coral">.</span>
-          </p>
+      <footer className="border-t border-line py-12 md:py-14">
+        <div className="detour-shell flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <DetourLogo />
           <p className="max-w-md text-sm leading-6 text-sand">
             Compte Détour — favoris, carnets, export calendrier (.ics) et mon
             parcours culturel.

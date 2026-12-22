@@ -1,3 +1,4 @@
+import { pathWithPendingFavorite, stripPendingFavoriteFromPath } from "@/lib/pending-favorite";
 import { describe, expect, it } from "vitest";
 import {
   EXPLORER_URL_DEFAULTS,
@@ -7,6 +8,18 @@ import {
 } from "@/features/explorer/explorer-url-state";
 
 describe("explorer-url-state", () => {
+  it("conserve tous les filtres au retour de connexion depuis un favori", () => {
+    const state = parseExplorerUrlState({
+      when: "range", from: "2027-01-03", to: "2027-01-05",
+      q: "été & jazz", city: "Orléans", category: "Musique", audience: "jeune_public",
+    });
+    const path = pathWithPendingFavorite("openagenda:1", explorerUrlHref(state));
+    const result = new URL(stripPendingFavoriteFromPath(path), "https://example.com");
+    expect(result.pathname).toBe("/explorer");
+    expect(result.searchParams.has("addFavorite")).toBe(false);
+    expect(parseExplorerUrlState(Object.fromEntries(result.searchParams))).toEqual(state);
+  });
+
   it("parse défaut → weekend", () => {
     expect(parseExplorerUrlState({})).toEqual(EXPLORER_URL_DEFAULTS);
   });
