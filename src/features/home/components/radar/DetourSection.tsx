@@ -41,8 +41,8 @@ export function DetourSection({
         href="/images/editorial/radar-paper-texture-sauge.webp"
         fetchPriority="high"
       />
-      <div className="relative z-[1] detour-shell pb-7 pt-6 md:pb-[5.5rem] md:pt-8 lg:pt-9 2xl:pb-24 2xl:pt-10">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 md:mb-6">
+      <div className="relative z-[1] detour-shell pb-12 pt-9 md:pb-[5.5rem] md:pt-14 2xl:pb-24">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 md:mb-8">
           <h2 className="font-display text-[1.85rem] leading-[1.02] tracking-tight text-ink md:text-[2.75rem] lg:text-[3.125rem] 2xl:text-[3.35rem]">
             À repérer maintenant
           </h2>

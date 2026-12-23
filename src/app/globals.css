@@ -197,6 +197,33 @@ body {
   opacity: 0.32;
 }
 
+/* Les deux découpes suivent le Radar, y compris sans bloc compte. */
+.detour-decor--radar::after {
+  --edge-top: 36px;
+  --edge-bottom: 26px;
+  content: "";
+  position: absolute;
+  inset: calc(-0.65 * var(--edge-top)) 0 -1px;
+  pointer-events: none;
+  background:
+    url("/images/editorial/radar-top-mobile.svg") top / 100% var(--edge-top) no-repeat,
+    url("/images/editorial/radar-bottom-mobile.svg") bottom / 100% var(--edge-bottom) no-repeat;
+}
+
+@media (min-width: 48rem) {
+  .detour-decor--radar::after {
+    --edge-top: clamp(35px, 3vw, 46px);
+    --edge-bottom: clamp(29px, 2.3vw, 39px);
+    background-image:
+      url("/images/editorial/radar-top.svg"),
+      url("/images/editorial/radar-bottom.svg");
+  }
+}
+
+.detour-decor--radar + #compte {
+  border-top-color: transparent;
+}
+
 .detour-decor--explorer {
   background-color: var(--color-foam);
 }
