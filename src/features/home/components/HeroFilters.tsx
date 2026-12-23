@@ -8,7 +8,7 @@ export function HeroFilters({ hasSelection }: { hasSelection: boolean }) {
 
   return (
     <section className="grid overflow-hidden bg-paper md:grid-cols-2">
-      <div className="@container flex flex-col justify-center w-full justify-self-end py-6 pl-[var(--detour-gutter)] pr-5 md:max-w-[calc(var(--detour-shell-max)/2)] md:py-8 md:pr-8">
+      <div className="@container flex flex-col justify-center w-full justify-self-end py-8 pl-[var(--detour-gutter)] pr-5 md:max-w-[calc(var(--detour-shell-max)/2)] md:py-14 md:pr-8">
         <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-sand">
           Radar culturel · {CITY}
         </p>
@@ -39,7 +39,8 @@ export function HeroFilters({ hasSelection }: { hasSelection: boolean }) {
         aria-hidden
         className="relative h-36 overflow-hidden bg-[#7ab69a] max-[360px]:h-24 sm:h-44 md:h-auto md:min-h-72"
       >
-        <div className="absolute inset-y-0 left-1/2 md:left-[min(50%,calc(var(--detour-shell-max)/4))] h-full aspect-[5/3] max-w-full -translate-x-1/2">
+        {/* Ancrer le personnage en bas sans agrandir l'image avec le texte. */}
+        <div className="absolute bottom-0 left-1/2 md:left-[min(50%,calc(var(--detour-shell-max)/4))] h-full md:h-[calc(100%-3rem)] aspect-[5/3] max-w-full -translate-x-1/2 md:[mask-image:linear-gradient(to_bottom,transparent,black_1rem)]">
           <Image
             src="/new-detour-hero.jpg"
             alt=""
