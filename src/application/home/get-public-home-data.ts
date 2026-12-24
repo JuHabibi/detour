@@ -9,6 +9,8 @@ import {
   mapDetourHighlightToEventItem,
 } from "@/application/map-detour-event-to-ui";
 import { logRadarDiagnostics } from "@/application/home/radar-diagnostics";
+import { buildRadarAlternatives } from "@/domain/editorial/radar-alternatives";
+import type { RadarAlternative } from "@/domain/personalization/personal-radar";
 import { getAiConfig } from "@/config/ai-config";
 import { shouldExposeHomeDebug } from "@/config/home-debug";
 import type { EventItem } from "@/data/types";
@@ -52,6 +54,7 @@ const eventService = new EventService(
 /** Read model public Home — aucun user / session / favori ; pas d’Explorer. */
 export type PublicHomeData = {
   highlights: EventItem[];
+  radarAlternatives: RadarAlternative<EventItem>[];
   planningEvents: EventItem[];
   debugEvents?: EventItem[];
   debugMeta?: EventsDebugMeta;
@@ -152,11 +155,18 @@ export function reviveUpcomingPipelineFromSlim(
 function toPublicHomeData(
   result: Awaited<ReturnType<EventService["finalizeUpcomingWithAutoAi"]>>,
   exposeDebug: boolean,
+  now: Date,
 ): PublicHomeData {
   return {
     highlights: result.highlights.map((highlight) =>
       mapDetourHighlightToEventItem(highlight),
     ),
+    radarAlternatives: process.env.DETOUR_RADAR_EMBEDDINGS !== "1" ? [] : buildRadarAlternatives(
+      result.highlights, result.aiShortlist, result.aiAssessments, now,
+    ).map(({ replaces, conflicts, highlight }) => ({
+      replaces, conflicts,
+      event: mapDetourHighlightToEventItem(highlight),
+    })),
     planningEvents: result.planningEvents.map((item) =>
       mapDetourEventToEventItem(item.event),
     ),
@@ -201,7 +211,7 @@ export async function materializePublicHomeData(
     now,
   );
   logRadarDiagnostics(snapshot, result, now);
-  return toPublicHomeData(result, snapshot.exposeDebug);
+  return toPublicHomeData(result, snapshot.exposeDebug, now);
 }
 
 /** Projection pure : conserve les faits évalués, ne modifie jamais le snapshot. */

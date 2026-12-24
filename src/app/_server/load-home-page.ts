@@ -9,6 +9,7 @@ export async function loadHomePage() {
 
   return {
     highlights: publicData.highlights,
+    radarAlternatives: publicData.radarAlternatives,
     planningEvents: publicData.planningEvents,
     debugEvents: publicData.debugEvents,
     debugMeta: publicData.debugMeta,

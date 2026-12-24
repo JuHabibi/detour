@@ -282,7 +282,7 @@ export function applyLightDiversity(
       continue;
     }
 
-    const alternative = pickVenueCityAlternative(item, result, pool, usedIds);
+    const alternative = pickComparableAlternative(item, result, pool, usedIds);
     if (alternative) {
       result.push(alternative.highlight);
       usedIds.add(alternative.id);
@@ -360,8 +360,8 @@ function pickDiscoveryAlternative(
   };
 }
 
-/** Remplacement souple venue/ville (tolérance de score inchangée). */
-function pickVenueCityAlternative(
+/** Alternative au même slot, sous les plafonds de lieu et dans la tolérance de score. */
+export function pickComparableAlternative(
   item: EventHighlight,
   result: EventHighlight[],
   pool: AssessedCandidate[],

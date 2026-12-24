@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/cron/radar-embeddings",
+      "schedule": "45 5 * * *"
+    },
+    {
       "path": "/api/cron/event-sync",
       "schedule": "0 5 * * *"
     },
