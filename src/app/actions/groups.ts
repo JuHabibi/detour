@@ -35,7 +35,7 @@ export type ListMyCarnetsStateResult =
 
 /** Hydratation Home — carnets + memberships session (pas de userId client). */
 export async function listMyCarnetsState(): Promise<ListMyCarnetsStateResult> {
-  const userId = await requireUserId();
+  const userId = await requireUserId({ disableRefresh: true });
   if (!userId) return { ok: false, reason: "unauthenticated" };
 
   try {
@@ -104,8 +104,8 @@ function isPgForeignKeyViolation(error: unknown): boolean {
   );
 }
 
-async function requireUserId(): Promise<string | null> {
-  const auth = await getAccountAuthState();
+async function requireUserId(options?: { disableRefresh?: boolean }): Promise<string | null> {
+  const auth = await getAccountAuthState(options);
   return auth.status === "authenticated" ? auth.user.id : null;
 }
 
