@@ -13,6 +13,7 @@ import type {
   EventGroupMembership,
   GroupSummary,
 } from "@/application/groups";
+import type { DetourCategory } from "@/domain/events/classify-event-category";
 import { countCarnetsByEventId } from "@/components/carnets/count-carnets-by-event-id";
 
 const EMPTY_FAVORITES: ReadonlySet<string> = new Set();
@@ -216,7 +217,7 @@ export async function runFavoriteIdsLoad(
   handlers: {
     isCurrent: () => boolean;
     getDelta: () => FavoriteDelta;
-    onMerged: (ids: Set<string>) => void;
+    onMerged: (ids: Set<string>, category?: DetourCategory | null) => void;
     onError?: (message: string) => void;
     onLoading?: (loading: boolean) => void;
   },
@@ -233,7 +234,7 @@ export async function runFavoriteIdsLoad(
       onError?.(FAVORITE_IDS_LOAD_ERROR);
       return;
     }
-    onMerged(mergeFavoriteIds(result.eventIds, getDelta()));
+    onMerged(mergeFavoriteIds(result.eventIds, getDelta()), result.preferredCategory);
   } catch {
     if (!isCurrent()) return;
     onError?.(FAVORITE_IDS_LOAD_ERROR);
@@ -313,6 +314,12 @@ export function usePersonalData({
   onCarnetsLoaded,
 }: UsePersonalDataParams) {
   const [favoriteIds, setFavoriteIds] = useState<Set<string> | null>(null);
+  // Snapshot initial de la session, distinct des cœurs optimistes. Enregistrer
+  // une découverte ne doit pas faire disparaître la carte sous le pointeur.
+  const [favoriteSnapshot, setFavoriteSnapshot] = useState<{
+    category: DetourCategory;
+    ids: ReadonlySet<string>;
+  } | null>(null);
   const [favoritesLoading, setFavoritesLoading] = useState(false);
   const [favoritesError, setFavoritesError] = useState<string | null>(null);
   const [favoritesReloadKey, setFavoritesReloadKey] = useState(0);
@@ -361,6 +368,7 @@ export function usePersonalData({
     setSessionEpoch(nextEpoch);
     setOwnerUserId(userId);
     setFavoriteIds(null);
+    setFavoriteSnapshot(null);
     setFavoritesLoading(false);
     setFavoritesError(null);
     setCarnets(null);
@@ -440,11 +448,12 @@ export function usePersonalData({
           favoritesLoadingRef.current = loading;
           setFavoritesLoading(loading);
         },
-        onMerged: (ids) => {
+        onMerged: (ids, category) => {
           if (sessionEpochRef.current !== epoch) return;
           if (!authority.isAuthoritative()) return;
           setFavoritesError(null);
           setFavoriteIds(ids);
+          setFavoriteSnapshot(category ? { ids, category } : null);
         },
         onError: (message) => {
           if (sessionEpochRef.current !== epoch) return;
@@ -667,6 +676,7 @@ export function usePersonalData({
 
   return {
     favorites,
+    favoriteSnapshot: sessionReady ? favoriteSnapshot : null,
     favoritesLoading: Boolean(sessionReady && favoritesLoading),
     favoritesError: sessionReady ? favoritesError : null,
     hasFavoriteIds: Boolean(sessionReady && favoriteIds),

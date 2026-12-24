@@ -2,10 +2,12 @@
 
 import { getAccountAuthState } from "@/app/_server/get-account-auth-state";
 import { mapDetourEventToEventItem } from "@/application/map-detour-event-to-ui";
-import type { EventItem } from "@/data/types";
+import type { DetourCategory, EventItem } from "@/data/types";
+import { preferredRadarCategory } from "@/domain/personalization/personal-radar";
 import {
   addFavorite as insertFavorite,
   listFavoriteEventIdsForUser,
+  listRadarFavoritesForUser,
   listFavoriteEventsForUser,
   removeFavorite as deleteFavorite,
 } from "@/infrastructure/db/favorite.repository";
@@ -19,7 +21,7 @@ export type RemoveFavoriteActionResult =
   | { ok: false; reason: "confirmation_required" };
 
 export type ListMyFavoriteEventIdsResult =
-  | { ok: true; eventIds: string[] }
+  | { ok: true; eventIds: string[]; preferredCategory?: DetourCategory | null }
   | { ok: false; reason: "unauthenticated" | "error" };
 
 export type ListMyFavoriteEventsResult =
@@ -33,16 +35,32 @@ function normalizeEventId(eventId: unknown): string | null {
 }
 
 /**
- * Liste les IDs favoris de la session courante (hydratation Home post-paint).
+ * Liste les IDs favoris de la session courante.
  * Aucun userId client — scopé session serveur.
  */
 export async function listMyFavoriteEventIds(): Promise<ListMyFavoriteEventIdsResult> {
+  return loadFavoriteIds(false);
+}
+
+export async function listMyRadarFavorites(): Promise<ListMyFavoriteEventIdsResult> {
+  return loadFavoriteIds(true);
+}
+
+async function loadFavoriteIds(withCategory: boolean): Promise<ListMyFavoriteEventIdsResult> {
   const auth = await getAccountAuthState({ disableRefresh: true });
   if (auth.status !== "authenticated") {
     return { ok: false, reason: "unauthenticated" };
   }
 
   try {
+    if (withCategory) {
+      const rows = await listRadarFavoritesForUser(auth.user.id);
+      return {
+        ok: true,
+        eventIds: rows.map((row) => row.id),
+        preferredCategory: preferredRadarCategory(rows),
+      };
+    }
     const eventIds = await listFavoriteEventIdsForUser(auth.user.id);
     return { ok: true, eventIds };
   } catch (error) {
@@ -76,6 +94,8 @@ export async function listMyFavoriteEvents(): Promise<ListMyFavoriteEventsResult
 /**
  * Ajoute un favori pour l’utilisateur de la session courante.
  * Le client n’envoie que `eventId` — jamais de `userId`.
+ * À l'ajout comme au retrait, le cœur est mis à jour localement. Un renouvellement
+ * du cookie ici relancerait le rendu de la Home pendant l'interaction.
  */
 export async function addFavorite(
   eventId: string,
@@ -83,7 +103,7 @@ export async function addFavorite(
   const id = normalizeEventId(eventId);
   if (!id) return { ok: false, reason: "invalid" };
 
-  const auth = await getAccountAuthState();
+  const auth = await getAccountAuthState({ disableRefresh: true });
   if (auth.status !== "authenticated") {
     return { ok: false, reason: "unauthenticated" };
   }
@@ -109,7 +129,7 @@ export async function removeFavorite(
   const id = normalizeEventId(eventId);
   if (!id) return { ok: false, reason: "invalid" };
 
-  const auth = await getAccountAuthState();
+  const auth = await getAccountAuthState({ disableRefresh: true });
   if (auth.status !== "authenticated") {
     return { ok: false, reason: "unauthenticated" };
   }

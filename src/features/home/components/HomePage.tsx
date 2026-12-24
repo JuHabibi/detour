@@ -7,6 +7,8 @@ import { Header } from "@/components/layout/Header";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { PendingFavoriteAfterAuthGate } from "@/components/favorites/PendingFavoriteAfterAuthGate";
 import { FavoriteAuthModal } from "@/components/favorites/FavoriteAuthModal";
+import { listMyRadarFavorites } from "@/app/actions/favorites";
+import { personalizeRadar, type RadarAlternative } from "@/domain/personalization/personal-radar";
 import { usePersonalData } from "@/components/personal/usePersonalData";
 import { useEventPersonalActions } from "@/components/personal/useEventPersonalActions";
 import { HeroFilters } from "@/features/home/components/HeroFilters";
@@ -30,6 +32,7 @@ const HomeDebugSection = dynamic(
 type HomePageProps = {
   /** Highlights radar — indépendants des filtres d’exploration. */
   highlights: EventItem[];
+  radarAlternatives: RadarAlternative<EventItem>[];
   /**
    * Sélection planning métier — conservée (debug / futurs usages).
    * Section publique masquée temporairement.
@@ -46,7 +49,7 @@ type HomePageProps = {
 
 export function HomePage({
   highlights,
-  planningEvents: _planningEvents,
+  radarAlternatives,
   debugEvents,
   debugMeta,
 }: HomePageProps) {
@@ -64,6 +67,7 @@ export function HomePage({
     userId,
     isSessionPending,
     loadCarnets: true,
+    listFavoriteIds: radarAlternatives.length ? listMyRadarFavorites : undefined,
   });
 
   const actions = useEventPersonalActions({
@@ -79,9 +83,6 @@ export function HomePage({
   const [overrideHighlights, setOverrideHighlights] = useState<EventItem[] | null>(
     null,
   );
-  const [overridePlanning, setOverridePlanning] = useState<EventItem[] | null>(
-    null,
-  );
   const [liveDebugMeta, setLiveDebugMeta] = useState(debugMeta);
   const [prevDebugMeta, setPrevDebugMeta] = useState(debugMeta);
 
@@ -89,10 +90,10 @@ export function HomePage({
     setPrevDebugMeta(debugMeta);
     setLiveDebugMeta(debugMeta);
     setOverrideHighlights(null);
-    setOverridePlanning(null);
   }
 
-  const displayedHighlights = overrideHighlights ?? highlights;
+  const displayedHighlights = overrideHighlights ??
+    personalizeRadar(highlights, radarAlternatives, personal.favoriteSnapshot);
 
   return (
     <div id="top" className="min-h-screen bg-paper">
@@ -173,11 +174,9 @@ export function HomePage({
             meta={liveDebugMeta}
             onManualAiResult={({
               highlights: nextHighlights,
-              planningEvents: nextPlanning,
               debugMeta: nextMeta,
             }) => {
               setOverrideHighlights(nextHighlights);
-              setOverridePlanning(nextPlanning);
               setLiveDebugMeta(nextMeta);
             }}
           />

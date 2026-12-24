@@ -93,6 +93,7 @@ describe("favorites actions", () => {
 
     await expect(addFavorite("openagenda:1")).resolves.toEqual({ ok: true });
 
+    expect(getAccountAuthState).toHaveBeenCalledWith({ disableRefresh: true });
     expect(favoriteRepository.addFavorite).toHaveBeenCalledWith(
       "11111111-1111-4111-8111-111111111111",
       "openagenda:1",
@@ -116,6 +117,7 @@ describe("favorites actions", () => {
       ok: true,
     });
 
+    expect(getAccountAuthState).toHaveBeenCalledWith({ disableRefresh: true });
     expect(favoriteRepository.removeFavorite).toHaveBeenCalledWith(
       "22222222-2222-4222-8222-222222222222",
       "openagenda:1",

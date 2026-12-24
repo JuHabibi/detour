@@ -73,6 +73,12 @@ export function ConfidentialitePage() {
           <li>Créer et gérer votre compte.</li>
           <li>Vous permettre d’enregistrer des favoris et des carnets.</li>
           <li>
+            Adapter jusqu’à deux suggestions du Radar à la catégorie majoritaire
+            de vos favoris lorsque vous êtes connecté. Cette préférence est
+            calculée à la lecture, sans enregistrer de profil supplémentaire
+            ni transmettre vos favoris au fournisseur d’IA.
+          </li>
+          <li>
             Sécuriser l’accès (sessions, vérification e-mail, limitation
             d’abus).
           </li>

@@ -11,7 +11,7 @@ const DEFAULT_LIMIT = 4;
 const MIN_DAYS_AHEAD = 30;
 const MAX_PER_SOURCE = 2;
 /** Seuil IA : vrai besoin d’anticipation. */
-const MIN_AI_PLANNING_VALUE = 3;
+export const MIN_AI_PLANNING_VALUE = 3;
 /** Seuil déterministe : planningScore déjà non trivial. */
 const MIN_DETERMINISTIC_PLANNING_SCORE = 2;
 
@@ -69,7 +69,7 @@ export function selectPlanningEvents(params: {
   );
 
   const baseEligible = events.filter((event) =>
-    isBaseEligible(event, excluded, now),
+    !excluded.has(event.id) && isPlanningEligible(event, now),
   );
 
   const aiPool = withPoolRanks(
@@ -118,12 +118,7 @@ export function selectPlanningEvents(params: {
   return [...selectedFromAi, ...selectedFromFallback];
 }
 
-function isBaseEligible(
-  event: DetourEvent,
-  excluded: Set<string>,
-  now: Date,
-): boolean {
-  if (excluded.has(event.id)) return false;
+export function isPlanningEligible(event: DetourEvent, now: Date): boolean {
   if (!event.relevance || !CULTURAL_RELEVANCE.has(event.relevance)) return false;
   if (!startsInMoreThanDays(event.startAt, now, MIN_DAYS_AHEAD)) return false;
   return true;

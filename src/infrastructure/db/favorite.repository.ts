@@ -2,6 +2,7 @@ import { EVENT_OCCURRENCES_JSON_SQL } from "./event-schedule.sql";
 import { eventForDisplay } from "@/domain/events/event-schedule";
 import "server-only";
 
+import type { DetourCategory } from "@/domain/events/classify-event-category";
 import type { DetourEvent } from "@/domain/events/event";
 import {
   mapEventRowToDetourEvent,
@@ -66,6 +67,19 @@ ORDER BY created_at DESC, event_id ASC
     [userId],
   );
   return result.rows.map((row) => row.event_id);
+}
+
+/** Même chargement des cœurs sur la Home, avec la catégorie normalisée uniquement. */
+export async function listRadarFavoritesForUser(userId: string, client?: DbQueryable) {
+  const result = await db(client).query<{ id: string; category: DetourCategory | null }>(
+    `SELECT f.event_id AS id, e.product_category AS category
+     FROM favorites f
+     LEFT JOIN events e ON e.id = f.event_id
+     WHERE f.user_id = $1
+     ORDER BY f.created_at DESC, f.event_id ASC`,
+    [userId],
+  );
+  return result.rows;
 }
 
 /** Events favoris (JOIN) — pour `/account`. Scoppé par user_id. */
