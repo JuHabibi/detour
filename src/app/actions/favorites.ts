@@ -2,12 +2,16 @@
 
 import { getAccountAuthState } from "@/app/_server/get-account-auth-state";
 import { mapDetourEventToEventItem } from "@/application/map-detour-event-to-ui";
-import type { DetourCategory, EventItem } from "@/data/types";
-import { preferredRadarCategory } from "@/domain/personalization/personal-radar";
+import type { EventItem } from "@/data/types";
+import {
+  MAX_RADAR_ALTERNATIVES, MIN_RADAR_FAVORITES, PERSONAL_RADAR_SLOTS,
+  rankRadarMatches, type RadarMatch,
+} from "@/domain/personalization/personal-radar";
+import { radarSimilarities } from "@/infrastructure/db/radar-embeddings.repository";
+import { RADAR_MODEL } from "@/infrastructure/ai/radar-embeddings";
 import {
   addFavorite as insertFavorite,
   listFavoriteEventIdsForUser,
-  listRadarFavoritesForUser,
   listFavoriteEventsForUser,
   removeFavorite as deleteFavorite,
 } from "@/infrastructure/db/favorite.repository";
@@ -21,7 +25,7 @@ export type RemoveFavoriteActionResult =
   | { ok: false; reason: "confirmation_required" };
 
 export type ListMyFavoriteEventIdsResult =
-  | { ok: true; eventIds: string[]; preferredCategory?: DetourCategory | null }
+  | { ok: true; eventIds: string[]; radarMatches?: RadarMatch[] }
   | { ok: false; reason: "unauthenticated" | "error" };
 
 export type ListMyFavoriteEventsResult =
@@ -39,33 +43,48 @@ function normalizeEventId(eventId: unknown): string | null {
  * Aucun userId client — scopé session serveur.
  */
 export async function listMyFavoriteEventIds(): Promise<ListMyFavoriteEventIdsResult> {
-  return loadFavoriteIds(false);
-}
-
-export async function listMyRadarFavorites(): Promise<ListMyFavoriteEventIdsResult> {
-  return loadFavoriteIds(true);
-}
-
-async function loadFavoriteIds(withCategory: boolean): Promise<ListMyFavoriteEventIdsResult> {
   const auth = await getAccountAuthState({ disableRefresh: true });
   if (auth.status !== "authenticated") {
     return { ok: false, reason: "unauthenticated" };
   }
+  return loadFavoriteIds(auth.user.id);
+}
 
+async function loadFavoriteIds(userId: string): Promise<ListMyFavoriteEventIdsResult> {
   try {
-    if (withCategory) {
-      const rows = await listRadarFavoritesForUser(auth.user.id);
-      return {
-        ok: true,
-        eventIds: rows.map((row) => row.id),
-        preferredCategory: preferredRadarCategory(rows),
-      };
-    }
-    const eventIds = await listFavoriteEventIdsForUser(auth.user.id);
-    return { ok: true, eventIds };
+    return { ok: true, eventIds: await listFavoriteEventIdsForUser(userId) };
   } catch (error) {
     console.error("[detour:favorites] listMyFavoriteEventIds failed", error);
     return { ok: false, reason: "error" };
+  }
+}
+
+function validIds(ids: unknown, limit: number): ids is string[] {
+  return Array.isArray(ids) && ids.length > 0 && ids.length <= limit &&
+    ids.every(id => typeof id === "string" && id.length > 0 && id.length <= 256);
+}
+
+export async function listMyRadarFavorites(
+  candidates: string[], slots: string[],
+): Promise<ListMyFavoriteEventIdsResult> {
+  const auth = await getAccountAuthState({ disableRefresh: true });
+  if (auth.status !== "authenticated") {
+    return { ok: false, reason: "unauthenticated" };
+  }
+  const favorites = await loadFavoriteIds(auth.user.id);
+  if (!favorites.ok || favorites.eventIds.length < MIN_RADAR_FAVORITES ||
+      process.env.DETOUR_RADAR_EMBEDDINGS !== "1" ||
+      !validIds(candidates, MAX_RADAR_ALTERNATIVES) || !validIds(slots, PERSONAL_RADAR_SLOTS)) {
+    return favorites;
+  }
+
+  try {
+    const rows = await radarSimilarities(auth.user.id, [...candidates, ...slots], RADAR_MODEL);
+    return { ...favorites, radarMatches: rankRadarMatches(rows, slots) };
+  } catch {
+    // Une migration manquante ou un incident de lecture ne doit jamais masquer les cœurs.
+    console.warn("[detour:radar] affinity unavailable");
+    return favorites;
   }
 }
 

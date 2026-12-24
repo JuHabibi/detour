@@ -8,7 +8,6 @@ vi.mock("@/infrastructure/db/postgres", () => ({
 import {
   addFavorite,
   listFavoriteEventIdsForUser,
-  listRadarFavoritesForUser,
   listFavoriteEventsForUser,
   removeFavorite,
 } from "@/infrastructure/db/favorite.repository";
@@ -35,17 +34,6 @@ describe("favorite.repository", () => {
     const [sql, params] = query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain("WHERE user_id = $1");
     expect(params).toEqual(["11111111-1111-4111-8111-111111111111"]);
-  });
-
-  it("charge la catégorie produit avec les IDs du seul compte demandé", async () => {
-    const rows = [{ id: "e1", category: "Atelier" }, { id: "e2", category: null }];
-    query.mockResolvedValue({ rows });
-    expect(await listRadarFavoritesForUser("account-a")).toEqual(rows);
-    expect(query).toHaveBeenCalledTimes(1);
-    const [sql, params] = query.mock.calls[0];
-    expect(sql).toContain("e.product_category AS category");
-    expect(sql).toContain("WHERE f.user_id = $1");
-    expect(params).toEqual(["account-a"]);
   });
 
   it("addFavorite est idempotent (ON CONFLICT DO NOTHING)", async () => {

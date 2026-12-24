@@ -8,7 +8,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { PendingFavoriteAfterAuthGate } from "@/components/favorites/PendingFavoriteAfterAuthGate";
 import { FavoriteAuthModal } from "@/components/favorites/FavoriteAuthModal";
 import { listMyRadarFavorites } from "@/app/actions/favorites";
-import { personalizeRadar, type RadarAlternative } from "@/domain/personalization/personal-radar";
+import { personalizeRadar, PERSONAL_RADAR_SLOTS, type RadarAlternative } from "@/domain/personalization/personal-radar";
 import { usePersonalData } from "@/components/personal/usePersonalData";
 import { useEventPersonalActions } from "@/components/personal/useEventPersonalActions";
 import { HeroFilters } from "@/features/home/components/HeroFilters";
@@ -67,7 +67,10 @@ export function HomePage({
     userId,
     isSessionPending,
     loadCarnets: true,
-    listFavoriteIds: radarAlternatives.length ? listMyRadarFavorites : undefined,
+    listFavoriteIds: radarAlternatives.length ? () => listMyRadarFavorites(
+      radarAlternatives.map(item => item.event.id),
+      highlights.slice(-PERSONAL_RADAR_SLOTS).map(item => item.id),
+    ) : undefined,
   });
 
   const actions = useEventPersonalActions({

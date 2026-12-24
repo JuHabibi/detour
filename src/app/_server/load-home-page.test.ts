@@ -14,7 +14,7 @@ describe("loadHomePage", () => {
     vi.clearAllMocks();
     getCachedPublicHomeData.mockResolvedValue({
       highlights: [{ id: "h1" }],
-      radarAlternatives: [{ replaces: "h9", event: { id: "extra" } }],
+      radarAlternatives: [{ replaces: ["h9"], conflicts: [], event: { id: "extra" } }],
       planningEvents: [],
     });
   });
@@ -27,7 +27,7 @@ describe("loadHomePage", () => {
     expect(getCachedPublicHomeData).toHaveBeenCalledWith();
     expect(result).toEqual({
       highlights: [{ id: "h1" }],
-      radarAlternatives: [{ replaces: "h9", event: { id: "extra" } }],
+      radarAlternatives: [{ replaces: ["h9"], conflicts: [], event: { id: "extra" } }],
       planningEvents: [],
       debugEvents: undefined,
       debugMeta: undefined,

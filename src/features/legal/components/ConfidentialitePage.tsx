@@ -73,10 +73,11 @@ export function ConfidentialitePage() {
           <li>Créer et gérer votre compte.</li>
           <li>Vous permettre d’enregistrer des favoris et des carnets.</li>
           <li>
-            Adapter jusqu’à deux suggestions du Radar à la catégorie majoritaire
-            de vos favoris lorsque vous êtes connecté. Cette préférence est
-            calculée à la lecture, sans enregistrer de profil supplémentaire
-            ni transmettre vos favoris au fournisseur d’IA.
+            Adapter jusqu’à deux suggestions du Radar en comparant les fiches
+            publiques des événements à celles de vos favoris lorsque vous êtes
+            connecté. Notre fournisseur d’IA traite les textes du catalogue.
+            La comparaison se fait chez Détour, sans lui transmettre votre
+            identité ni la liste de vos favoris.
           </li>
           <li>
             Sécuriser l’accès (sessions, vérification e-mail, limitation

@@ -663,7 +663,7 @@ describe("usePersonalData monté — session A→B→A et isolation rendu", () =
       root.render(createElement(Harness));
     });
 
-    pendingA.resolve({ ok: true, eventIds: ["fav-a"], preferredCategory: "Musique" });
+    pendingA.resolve({ ok: true, eventIds: ["fav-a"], radarMatches: [{ id: "discovery", replaces: "slot" }] });
     await flushMicrotasks();
 
     type Pd = {
@@ -676,7 +676,7 @@ describe("usePersonalData monté — session A→B→A et isolation rendu", () =
 
     expect([...getPd().personal.favorites]).toEqual(["fav-a"]);
     const snapshot = getPd().personal.favoriteSnapshot;
-    expect(snapshot?.category).toBe("Musique");
+    expect(snapshot?.matches).toEqual([{ id: "discovery", replaces: "slot" }]);
     act(() => getPd().personal.addFavoriteLocally("new"));
     expect(getPd().personal.favorites.has("new")).toBe(true);
     expect(getPd().personal.favoriteSnapshot).toBe(snapshot);

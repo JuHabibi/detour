@@ -13,7 +13,7 @@ import type {
   EventGroupMembership,
   GroupSummary,
 } from "@/application/groups";
-import type { DetourCategory } from "@/domain/events/classify-event-category";
+import type { RadarMatch } from "@/domain/personalization/personal-radar";
 import { countCarnetsByEventId } from "@/components/carnets/count-carnets-by-event-id";
 
 const EMPTY_FAVORITES: ReadonlySet<string> = new Set();
@@ -217,7 +217,7 @@ export async function runFavoriteIdsLoad(
   handlers: {
     isCurrent: () => boolean;
     getDelta: () => FavoriteDelta;
-    onMerged: (ids: Set<string>, category?: DetourCategory | null) => void;
+    onMerged: (ids: Set<string>, matches?: RadarMatch[]) => void;
     onError?: (message: string) => void;
     onLoading?: (loading: boolean) => void;
   },
@@ -234,7 +234,7 @@ export async function runFavoriteIdsLoad(
       onError?.(FAVORITE_IDS_LOAD_ERROR);
       return;
     }
-    onMerged(mergeFavoriteIds(result.eventIds, getDelta()), result.preferredCategory);
+    onMerged(mergeFavoriteIds(result.eventIds, getDelta()), result.radarMatches);
   } catch {
     if (!isCurrent()) return;
     onError?.(FAVORITE_IDS_LOAD_ERROR);
@@ -317,7 +317,7 @@ export function usePersonalData({
   // Snapshot initial de la session, distinct des cœurs optimistes. Enregistrer
   // une découverte ne doit pas faire disparaître la carte sous le pointeur.
   const [favoriteSnapshot, setFavoriteSnapshot] = useState<{
-    category: DetourCategory;
+    matches: RadarMatch[];
     ids: ReadonlySet<string>;
   } | null>(null);
   const [favoritesLoading, setFavoritesLoading] = useState(false);
@@ -448,12 +448,12 @@ export function usePersonalData({
           favoritesLoadingRef.current = loading;
           setFavoritesLoading(loading);
         },
-        onMerged: (ids, category) => {
+        onMerged: (ids, matches) => {
           if (sessionEpochRef.current !== epoch) return;
           if (!authority.isAuthoritative()) return;
           setFavoritesError(null);
           setFavoriteIds(ids);
-          setFavoriteSnapshot(category ? { ids, category } : null);
+          setFavoriteSnapshot(matches?.length ? { ids, matches } : null);
         },
         onError: (message) => {
           if (sessionEpochRef.current !== epoch) return;

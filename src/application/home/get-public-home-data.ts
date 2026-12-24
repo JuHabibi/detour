@@ -161,10 +161,10 @@ function toPublicHomeData(
     highlights: result.highlights.map((highlight) =>
       mapDetourHighlightToEventItem(highlight),
     ),
-    radarAlternatives: buildRadarAlternatives(
+    radarAlternatives: process.env.DETOUR_RADAR_EMBEDDINGS !== "1" ? [] : buildRadarAlternatives(
       result.highlights, result.aiShortlist, result.aiAssessments, now,
-    ).map(({ replaces, highlight }) => ({
-      replaces,
+    ).map(({ replaces, conflicts, highlight }) => ({
+      replaces, conflicts,
       event: mapDetourHighlightToEventItem(highlight),
     })),
     planningEvents: result.planningEvents.map((item) =>

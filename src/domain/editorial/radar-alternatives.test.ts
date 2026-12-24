@@ -13,7 +13,7 @@ function candidate(id: string, extra: Partial<DetourEvent> = {}): EventHighlight
       id, title: "Rendez-vous culturel " + id, category: "Musique",
       startAt: "2027-01-15T20:00:00Z", endAt: null, city: "Ville " + id,
       venue: "Lieu " + id, relevance: "culture", source: null, sourceUrl: null,
-      description: null, imageUrl: null, latitude: null, longitude: null,
+      description: "Présentation de cette proposition artistique et de son univers par les artistes sur scène.", imageUrl: null, latitude: null, longitude: null,
       genre: null, registrationUrl: null, conditions: null, ...extra,
     },
   };
@@ -29,13 +29,13 @@ const top = Array.from({ length: 10 }, (_, i) => candidate(String(i + 1), { cate
 const published = selectAiDetourHighlights(top, top.map(assessment));
 
 describe("Alternatives éditoriales du Radar", () => {
-  it("propose d'autres événements évalués, deux au plus par catégorie, sans changer le top public", () => {
-    const pool = [...top, candidate("a"), candidate("b"), candidate("c"), candidate("d", { category: "Cinéma" })];
+  it("propose d'autres événements évalués, y compris dans la même catégorie, sans changer le top public", () => {
+    const pool = [...top, candidate("a"), candidate("b"), candidate("c"), candidate("d", { category: "Spectacle" })];
     const scores = pool.map(assessment);
     const original = selectAiDetourHighlights(pool, scores);
     const reserve = buildRadarAlternatives(original, pool, scores, now);
-    expect(reserve.map(({ replaces, highlight }) => [replaces, highlight.event.id]))
-      .toEqual([["9", "a"], ["10", "b"], ["9", "d"]]);
+    expect(reserve.map(r => r.highlight.event.id)).toEqual(["a", "b", "c", "d"]);
+    expect(reserve[0].replaces).toEqual(["9", "10"]);
     expect(reserve[0].highlight.aiSelection?.aiReasons).toEqual(scores[10].reasons);
     expect(original).toEqual(published);
   });
@@ -48,6 +48,7 @@ describe("Alternatives éditoriales du Radar", () => {
       candidate("other", { relevance: "out_of_scope" }),
       candidate("soon", { startAt: "2026-12-01T10:00:00Z" }),
       candidate("later", { sourceDates: { startAt: "2026-10-01T10:00:00Z", endAt: null } }),
+      candidate("short", { description: "Salle polyvalente à 20h" }),
       candidate("unknown"),
     ];
     const reserve = buildRadarAlternatives(published, pool, pool.slice(0, -1).map(assessment), now);
@@ -55,7 +56,7 @@ describe("Alternatives éditoriales du Radar", () => {
   });
 
   it("n'abaisse pas la qualité pour remplir les deux places", () => {
-    const pool = [candidate("low"), candidate("weak"), candidate("same", { category: "Spectacle" })];
+    const pool = [candidate("low"), candidate("weak")];
     const scores = pool.map(assessment);
     scores[0].planningNeed = 1;
     scores[1].appeal = 0;
@@ -66,7 +67,8 @@ describe("Alternatives éditoriales du Radar", () => {
 
   it("maintient les plafonds de lieu et de ville, même si les deux alternatives sont utilisées", () => {
     const pool = [candidate("a", { venue: "Lieu 1" }), candidate("b", { venue: "Lieu 1" })];
-    expect(buildRadarAlternatives(published, pool, pool.map(assessment), now)).toHaveLength(1);
+    const reserve = buildRadarAlternatives(published, pool, pool.map(assessment), now);
+    expect(reserve.map(r => r.conflicts)).toEqual([["b"], ["a"]]);
     const local = published.map((h, i) => i < 3 ? candidate("city" + i, { city: "Orléans" }) : h);
     const sameCity = [candidate("also", { city: "Orléans" })];
     expect(buildRadarAlternatives(local, sameCity, sameCity.map(assessment), now)).toEqual([]);
