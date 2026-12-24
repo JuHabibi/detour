@@ -37,7 +37,7 @@ function normalizeEventId(eventId: unknown): string | null {
  * Aucun userId client — scopé session serveur.
  */
 export async function listMyFavoriteEventIds(): Promise<ListMyFavoriteEventIdsResult> {
-  const auth = await getAccountAuthState();
+  const auth = await getAccountAuthState({ disableRefresh: true });
   if (auth.status !== "authenticated") {
     return { ok: false, reason: "unauthenticated" };
   }
